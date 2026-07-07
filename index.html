@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>INP SCAN</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<!-- FIXED: Use working jsQR CDN -->
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
 <style>
@@ -21,28 +22,21 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
   font-size: 14px; background: #f5f5f5; color: #1a1a1a;
   height: 100vh; display: flex; flex-direction: column; overflow: hidden;
-  overscroll-behavior-y: contain; /* Prevent pull-to-refresh on body */
 }
 
-/* TOP BAR - FIXED HEIGHT, TOUCH OPTIMIZED */
+/* TOP BAR */
 .topbar {
   background: var(--dark-blue); color: #fff; padding: 10px 12px;
   display: flex; align-items: center; justify-content: space-between;
   height: 52px; flex-shrink: 0; position: sticky; top: 0; z-index: 1000;
-  box-shadow: 0 2px 8px rgba(0,0,0,.15);
 }
-.topbar h1 {
-  font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px;
-}
+.topbar h1 { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .kpi-bar { display: flex; gap: 2px; flex-wrap: wrap; }
-.kpi {
-  text-align: center; padding: 3px 6px; background: rgba(255,255,255,.15);
-  border-radius: 4px; min-width: 50px;
-}
+.kpi { text-align: center; padding: 3px 6px; background: rgba(255,255,255,.15); border-radius: 4px; min-width: 50px; }
 .kpi .v { font-size: 14px; font-weight: 700; line-height: 1; }
 .kpi .l { font-size: 8px; opacity: .8; margin-top: 1px; }
 
-/* BUTTONS - LARGE TOUCH TARGETS (min 44x44px) */
+/* BUTTONS */
 .btn {
   padding: 12px 16px; font-size: 13px; font-weight: 600; border-radius: 8px;
   cursor: pointer; border: none; display: flex; align-items: center;
@@ -51,12 +45,10 @@ body {
 }
 .btn:active { transform: scale(.98); opacity: .85; }
 .btn-primary { background: var(--primary); color: #fff; }
-.btn-primary:active { background: #1f5a96; }
 .btn-secondary { background: var(--dark-blue); color: #fff; }
 .btn-danger { background: var(--red); color: #fff; }
 .btn-success { background: var(--green); color: #fff; }
 .btn-small { padding: 8px 12px; font-size: 12px; min-height: 40px; }
-.btn-round { width: 44px; height: 44px; border-radius: 50%; padding: 0; }
 
 /* TABS */
 .tabs {
@@ -67,26 +59,22 @@ body {
   flex: 1; padding: 10px; font-size: 12px; font-weight: 600;
   cursor: pointer; border-bottom: 3px solid transparent; color: #666;
   display: flex; align-items: center; justify-content: center; gap: 5px;
-  -webkit-tap-highlight-color: transparent;
 }
 .tab.active { border-bottom-color: var(--primary); color: var(--primary); }
-.tab:active { opacity: .7; }
 
-/* MAIN CONTAINER - MOBILE FIRST */
+/* MAIN */
 .main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
 .pane { display: none; flex: 1; overflow: hidden; flex-direction: column; }
 .pane.active { display: flex; }
 
-/* SCAN CONTAINER - VERTICAL FOR MOBILE */
+/* SCAN CONTAINER */
 .scan-container { display: flex; flex: 1; overflow: hidden; }
-.left-panel { width: 350px; flex-shrink: 0; display: flex; flex-direction: column;
+.left-panel { width: 100%; max-width: 400px; flex-shrink: 0; display: flex; flex-direction: column;
   background: #fff; border-right: 1px solid var(--border); }
-.right-panel { flex: 1; display: flex; flex-direction: column;
-  overflow: hidden; background: #fff; position: relative; }
+.right-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
 
 @media(max-width: 768px) {
-  .scan-container { flex-direction: column; }
-  .left-panel { width: 100%; max-height: 50vh; order: 1; }
+  .left-panel { width: 100%; max-height: 55vh; order: 1; }
   .right-panel { flex: 1; order: 2; }
 }
 
@@ -96,105 +84,90 @@ body {
 }
 .bg-primary { background: var(--primary); }
 .bg-success { background: var(--green); }
-.bg-warning { background: var(--orange); }
 
-/* INPUT SECTION - OPTIMIZED */
+/* INPUT SECTION */
 .input-section { padding: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
 .input-group { margin-bottom: 10px; }
 .input-group label {
-  font-size: 10px; font-weight: 700; color: #666; display: block;
-  margin-bottom: 4px; letter-spacing: .5px;
+  font-size: 10px; font-weight: 700; color: #666; display: block; margin-bottom: 4px;
 }
 .form-input {
-  width: 100%; padding: 12px 14px; font-size: 16px; /* Prevent iOS zoom */
+  width: 100%; padding: 12px 14px; font-size: 16px;
   border: 1.5px solid var(--border); border-radius: 8px;
-  transition: border .2s, box-shadow .2s;
 }
-.form-input:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(46,117,182,.2);
-}
+.form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(46,117,182,.2); }
 .form-input.duplicate { background: var(--red-light); border-color: var(--red); }
 .form-input.current-location { background: var(--green-light); border-color: var(--green); }
 
-/* LOCATION DISPLAY CARD */
+/* LOCATION DISPLAY */
 .location-display {
   padding: 10px 12px; background: var(--green-light); border: 1px solid var(--green);
   border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between;
-  align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,.05);
+  align-items: center;
 }
-.location-display .loc-label {
-  font-size: 10px; font-weight: 700; color: var(--green-dark);
-  text-transform: uppercase;
-}
-.location-display .loc-value {
-  font-size: 15px; font-weight: 700; color: var(--dark-blue); flex: 1; text-align: center;
-}
-.location-display .loc-count {
-  font-size: 11px; color: var(--green-dark); font-weight: 600;
-  background: rgba(0,176,80,.1); padding: 3px 8px; border-radius: 12px;
-}
-.location-display .loc-edit {
-  background: none; border: none; cursor: pointer; font-size: 16px;
-  color: var(--dark-blue); padding: 4px 8px; -webkit-tap-highlight-color: transparent;
-}
+.location-display .loc-label { font-size: 10px; font-weight: 700; color: var(--green-dark); }
+.location-display .loc-value { font-size: 15px; font-weight: 700; color: var(--dark-blue); flex: 1; text-align: center; }
+.location-display .loc-count { font-size: 11px; color: var(--green-dark); font-weight: 600; }
+.location-display .loc-edit { background: none; border: none; cursor: pointer; font-size: 16px; color: var(--dark-blue); }
 
-/* ACTION ROW - LARGE BUTTONS */
-.action-row {
-  display: grid; grid-template-columns: 1fr 1fr 44px; gap: 8px; margin-top: 10px;
-}
+/* ACTION ROW */
+.action-row { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 8px; margin-top: 10px; }
 .undo-btn {
   padding: 12px; font-size: 14px; border-radius: 8px; cursor: pointer;
-  border: none; background: var(--red); color: #fff; display: flex;
-  align-items: center; justify-content: center; min-height: 44px;
+  border: none; background: var(--red); color: #fff; min-height: 44px;
 }
 
-/* CAMERA WRAPPER */
+/* CAMERA - IMPROVED */
 .camera-wrapper {
   margin: 12px; border-radius: 8px; overflow: hidden; background: #000;
   display: none; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,.15);
 }
-.camera-wrapper video { width: 100%; display: block; max-height: 180px; object-fit: cover; }
+.camera-wrapper video { width: 100%; display: block; height: auto; max-height: 250px; object-fit: cover; }
+.camera-wrapper canvas { display: none; }
 .cam-label {
-  font-size: 11px; color: #fff; background: rgba(0,0,0,.6); padding: 4px 10px;
-  position: absolute; bottom: 0; left: 0; text-align: center; width: 100%;
+  font-size: 11px; color: #fff; background: rgba(0,0,0,.7); padding: 8px 12px;
+  position: absolute; bottom: 0; left: 0; right: 0; text-align: center; z-index: 10;
+}
+.cam-overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  border: 3px solid rgba(0,255,0,.5); border-radius: 8px; margin: 20px;
+  pointer-events: none; z-index: 5; box-shadow: inset 0 0 20px rgba(0,255,0,.2);
+}
+.cam-scanning { animation: scanline 2s linear infinite; }
+@keyframes scanline {
+  0% { border-top-color: rgba(0,255,0,.5); }
+  50% { border-top-color: rgba(0,255,0,1); }
+  100% { border-top-color: rgba(0,255,0,.5); }
 }
 
-/* RECENT SCANS - SCROLLABLE LIST */
+/* RECENT SCANS */
 .recent-section { flex: 1; overflow-y: auto; padding: 10px; }
 .scan-item {
   padding: 10px; border-radius: 8px; margin-bottom: 6px; border-left: 4px solid;
-  background: #f9f9f9; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+  background: #f9f9f9; font-size: 12px;
 }
 .scan-item.complete { background: var(--green-light); border-color: var(--green); color: var(--green-dark); }
 .scan-item.pending { background: #fdecea; border-color: var(--red); color: var(--red-dark); }
-.scan-item.duplicate { background: var(--red-light); border-color: var(--red); animation: pulse 1.5s infinite; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .7; } }
-.scan-item .scan-top {
-  font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; margin-bottom: 4px;
-}
+.scan-item.duplicate { background: var(--red-light); border-color: var(--red); }
+.scan-item .scan-top { font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; margin-bottom: 4px; }
 .scan-item .scan-sub { opacity: .8; margin-top: 2px; font-size: 11px; }
 
-/* RIGHT PANEL - TABLE WITH PULL-DOWN */
+/* TABLE */
 .filter-bar {
   display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border);
   flex-wrap: wrap; background: #fff;
 }
 .filter-chip {
   padding: 5px 10px; border-radius: 16px; font-size: 11px; font-weight: 600;
-  border: 1.5px solid transparent; cursor: pointer; background: #e8e8e8;
-  transition: all .2s; min-height: 32px;
+  border: 1.5px solid transparent; cursor: pointer; background: #e8e8e8; min-height: 32px;
 }
-.filter-chip.selected { border-color: currentColor; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+.filter-chip.selected { border-color: currentColor; }
 .chip-all { background: #e3effd; color: var(--dark-blue); }
 .chip-duplicate { background: var(--red-light); color: var(--red-dark); }
 .chip-unique { background: var(--green-light); color: var(--green-dark); }
-.filter-chip:active { transform: scale(.95); }
 
-/* SEARCH BAR - FIXED TOP */
 .search-bar {
   padding: 8px 12px; background: #f8f8f8; border-bottom: 1px solid var(--border);
-  position: sticky; top: 0; z-index: 50;
 }
 .search-input {
   width: 100%; padding: 10px 12px 10px 36px; font-size: 14px;
@@ -202,74 +175,60 @@ body {
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E") no-repeat 10px center;
 }
 
-/* TABLE SCROLL AREA - VIRTUAL SCROLL PREPARED */
-.table-scroll {
-  flex: 1; overflow-y: auto; overflow-x: hidden; position: relative;
-  -webkit-overflow-scrolling: touch; /* Smooth scroll on iOS */
-}
+.table-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 table { width: 100%; border-collapse: collapse; font-size: 12px; }
 thead th {
   position: sticky; top: 0; background: var(--dark-blue); color: #fff;
-  padding: 10px 8px; font-weight: 600; text-align: left; white-space: nowrap;
-  z-index: 2; box-shadow: 0 2px 4px rgba(0,0,0,.1);
+  padding: 10px 8px; font-weight: 600; text-align: left; white-space: nowrap; z-index: 2;
 }
 tbody tr { border-bottom: 1px solid #eee; }
 tbody tr:hover { background: #f8fafc; }
-tbody td { padding: 10px 8px; white-space: nowrap; }
+td { padding: 10px 8px; white-space: nowrap; }
 td button { min-height: 36px; padding: 6px 10px; }
 
-/* DOUBLE-BAR EXPORT LAYOUT */
 .export-bar-top {
   padding: 6px 10px; display: flex; gap: 6px; border-bottom: 1px solid var(--border);
-  background: #f8f8f8; flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
-  -ms-overflow-style: none;
+  background: #f8f8f8; flex-shrink: 0; overflow-x: auto;
 }
-.export-bar-top::-webkit-scrollbar { display: none; }
 .export-bar-bottom {
   padding: 8px 12px; display: flex; gap: 8px; border-top: 1px solid var(--border);
-  background: #f8f8f8; flex-shrink: 0; flex-wrap: wrap; position: sticky; bottom: 0;
-  z-index: 50; box-shadow: 0 -2px 8px rgba(0,0,0,.05);
+  background: #f8f8f8; flex-shrink: 0; flex-wrap: wrap;
 }
 
-/* PULL-DOWN INDICATOR */
+/* PULL-DOWN & SCROLL */
 .pull-indicator {
   text-align: center; padding: 12px; color: #888; font-size: 12px;
-  background: linear-gradient(to bottom, rgba(0,0,0,.03) 0%, transparent 100%);
-  display: none; position: sticky; top: 0; z-index: 100;
+  display: none; position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,.95);
 }
 .pull-indicator.show { display: block; }
-.pull-indicator .spinner {
+.spinner {
   width: 20px; height: 20px; border: 2px solid #ccc; border-top-color: var(--primary);
   border-radius: 50%; display: inline-block; animation: spin 1s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* LOCATIONS PANE - CARD GRID */
-.locations-pane { padding: 12px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch; }
+.scroll-loader {
+  text-align: center; padding: 15px; color: #888; font-size: 11px; display: none;
+}
+.scroll-loader.show { display: block; }
+
+/* LOCATIONS */
+.locations-pane { padding: 12px; overflow-y: auto; flex: 1; }
 .loc-card {
   background: #fff; border: 1px solid var(--border); border-radius: 10px;
   padding: 12px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.08);
-  transition: transform .2s;
 }
-.loc-card:active { transform: scale(.98); }
-.loc-card .loc-header {
-  display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
-}
+.loc-card .loc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .loc-card .loc-name { font-size: 13px; font-weight: 700; color: var(--dark-blue); }
-.loc-card .loc-count {
-  font-size: 16px; font-weight: 700; color: var(--primary);
-}
-.loc-card .loc-bar {
-  height: 6px; background: #e0e0e0; border-radius: 3px; overflow: hidden; margin-top: 6px;
-}
+.loc-card .loc-count { font-size: 16px; font-weight: 700; color: var(--primary); }
+.loc-card .loc-bar { height: 6px; background: #e0e0e0; border-radius: 3px; overflow: hidden; margin-top: 6px; }
 .loc-card .loc-fill { height: 100%; background: var(--green); transition: width .3s; }
-.loc-detail { font-size: 10px; color: #888; margin-top: 4px; }
 
-/* TOAST NOTIFICATIONS */
+/* TOAST */
 .toast {
   position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%) translateY(20px);
   padding: 12px 24px; border-radius: 24px; font-size: 13px; font-weight: 600;
-  color: #fff; z-index: 10000; opacity: 0; transition: all .3s cubic-bezier(.68,-.55,.27,1.55);
+  color: #fff; z-index: 10000; opacity: 0; transition: all .3s;
   box-shadow: 0 4px 12px rgba(0,0,0,.15); max-width: 90%; text-align: center;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -277,121 +236,31 @@ td button { min-height: 36px; padding: 6px 10px; }
 .toast.err { background: var(--red); }
 .toast.warn { background: var(--orange); }
 
-/* SYNC STATUS - TOP RIGHT */
+/* SYNC STATUS */
 .sync-status {
-  position: fixed; top: 54px; right: 12px; font-size: 10px;
-  padding: 4px 10px; border-radius: 12px; background: #e8e8e8;
-  color: #666; z-index: 1000; font-weight: 600;
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  box-shadow: 0 2px 4px rgba(0,0,0,.1);
+  position: fixed; top: 54px; right: 12px; font-size: 10px; padding: 4px 10px;
+  border-radius: 12px; background: #e8e8e8; color: #666; z-index: 1000; font-weight: 600;
+  backdrop-filter: blur(4px);
 }
-.sync-syncing { background: #fff3cd; color: #856404; }
 .sync-ok { background: var(--green-light); color: var(--green-dark); }
 .sync-error { background: var(--red-light); color: var(--red-dark); }
 
-/* DB SETTINGS BUTTON */
-.db-config-btn {
-  background: none; border: none; color: #fff; font-size: 12px;
-  opacity: .6; cursor: pointer; padding: 6px; border-radius: 4px;
-}
-.db-config-btn:hover { opacity: 1; }
-.db-config-btn:active { opacity: .8; }
-
-/* EMPTY STATE */
-.empty-state {
-  text-align: center; padding: 40px 20px; color: #999; font-size: 13px;
-}
-
-/* MODE INDICATOR */
-.mode-indicator {
-  font-size: 10px; padding: 4px 10px; border-radius: 12px; font-weight: 700;
-  display: inline-flex; align-items: center; gap: 4px;
-  min-height: 24px; white-space: nowrap;
-}
+.db-config-btn { background: none; border: none; color: #fff; font-size: 12px; opacity: .6; cursor: pointer; }
+.empty-state { text-align: center; padding: 40px 20px; color: #999; font-size: 13px; }
+.mode-indicator { font-size: 10px; padding: 4px 10px; border-radius: 12px; font-weight: 700; display: inline-flex; gap: 4px; }
 .mode-location { background: var(--dark-blue); color: #fff; }
 .mode-label { background: var(--orange); color: #fff; }
 
-/* LOADING OVERLAY */
-.loading-overlay {
-  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(255,255,255,.9); display: none; align-items: center;
-  justify-content: center; z-index: 500;
-}
-.loading-overlay.show { display: flex; }
-.loading-spinner {
-  width: 40px; height: 40px; border: 3px solid var(--border);
-  border-top-color: var(--primary); border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-/* FIREBASE MODAL */
-.firebase-modal {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,.6); z-index: 10000; display: none;
-  align-items: center; justify-content: center; padding: 20px;
-}
-.firebase-modal.show { display: flex; }
-.firebase-modal-content {
-  background: #fff; padding: 20px; border-radius: 12px;
-  width: 100%; max-width: 400px; max-height: 80vh;
-  overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,.2);
-}
-.firebase-modal h3 { margin-bottom: 12px; color: var(--dark-blue); }
-.firebase-modal input {
-  width: 100%; padding: 10px; margin-bottom: 10px;
-  border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
-}
-
-/* VIRTUAL SCROLL LOADER */
-.scroll-loader {
-  text-align: center; padding: 15px; color: #888; font-size: 11px;
-  display: none; position: sticky; bottom: 0;
-}
-.scroll-loader.show { display: block; }
-
-/* PERFORMANCE MONITOR */
-.perf-monitor {
-  position: fixed; top: 54px; left: 12px; font-size: 9px;
-  padding: 2px 6px; background: #333; color: #0f0;
-  border-radius: 3px; z-index: 999; display: none; opacity: .7;
-}
-
-/* RESPONSIVE TWEAKS */
 @media(max-width: 480px) {
   .topbar h1 { font-size: 14px; }
   .kpi { padding: 2px 4px; min-width: 45px; }
   .kpi .v { font-size: 13px; }
-  .kpi .l { font-size: 7px; }
   .btn { padding: 10px 12px; font-size: 12px; min-height: 42px; }
-  .export-bar-top, .export-bar-bottom { padding: 4px 8px; gap: 4px; }
-  .export-bar-top .btn, .export-bar-bottom .btn { padding: 8px 10px; min-height: 38px; font-size: 11px; }
-  .table-scroll { font-size: 11px; }
-  .loc-card { padding: 10px; }
-  .loc-card .loc-count { font-size: 14px; }
+  .camera-wrapper video { max-height: 200px; }
 }
 </style>
 </head>
 <body>
-
-<!-- PERFORMANCE MONITOR (Optional Debug) -->
-<div class="perf-monitor" id="perf-monitor">FPS: 60 | Render: 0ms</div>
-
-<!-- FIREBASE MODAL -->
-<div class="firebase-modal" id="firebase-modal">
-  <div class="firebase-modal-content">
-    <h3><i class="fas fa-fire"></i> Firebase Settings</h3>
-    <p style="font-size:11px;color:#666;margin-bottom:12px">Connection is already configured in this file.</p>
-    <label style="font-size:10px;font-weight:700;display:block;margin-bottom:4px">PROJECT ID</label>
-    <input type="text" id="fb-project-id" readonly style="background:#f0f0f0">
-    <label style="font-size:10px;font-weight:700;display:block;margin-bottom:4px">API KEY</label>
-    <input type="password" id="fb-api-key" readonly style="background:#f0f0f0">
-    <div class="btn-row" style="margin-top:12px;display:flex;gap:8px">
-      <button class="btn btn-secondary btn-small" onclick="closeFirebaseModal()">Close</button>
-      <button class="btn btn-primary btn-small" onclick="reloadFirebase()">Reconnect</button>
-    </div>
-    <p style="font-size:10px;color:#888;margin-top:12px">Auto-sync enabled. Scans save immediately.</p>
-  </div>
-</div>
 
 <!-- TOP BAR -->
 <div class="topbar">
@@ -429,30 +298,33 @@ td button { min-height: 36px; padding: 6px 10px; }
             <span class="loc-label">CURRENT LOCATION</span>
             <span class="loc-value" id="current-loc-value">---</span>
             <span class="loc-count" id="loc-scanned-count">0</span>
-            <button class="loc-edit" onclick="changeLocation()" title="Change"><i class="fas fa-pen"></i></button>
+            <button class="loc-edit" onclick="changeLocation()"><i class="fas fa-pen"></i></button>
           </div>
           
           <div class="input-group">
             <label id="input-label">SCAN MODE</label>
             <input type="text" class="form-input" id="barcode-inp" 
-                   placeholder="Scan R/location or Label ID" 
-                   autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                   placeholder="Scan or paste..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <small id="mode-desc" style="color:#666;font-size:9px;display:block;margin-top:4px">
               <i class="fas fa-info-circle"></i> First scan location (R/), then labels
             </small>
           </div>
           
-          <!-- LARGE ACTION BUTTONS -->
+          <!-- ACTION BUTTONS -->
           <div class="action-row">
             <button class="btn btn-primary" onclick="submitScan()"><i class="fas fa-check"></i> SUBMIT</button>
             <button class="btn btn-secondary" onclick="toggleCamera()"><i class="fas fa-camera"></i> CAM</button>
-            <button class="undo-btn" onclick="undoLast()" title="Undo"><i class="fas fa-undo"></i></button>
+            <button class="undo-btn" onclick="undoLast()"><i class="fas fa-undo"></i></button>
           </div>
           
-          <!-- CAMERA -->
+          <!-- CAMERA WITH VISUAL FEEDBACK -->
           <div class="camera-wrapper" id="cam-wrap">
-            <video id="cam-video" autoplay playsinline muted></video>
-            <div class="cam-label"><i class="fas fa-crosshairs"></i> Point at barcode</div>
+            <video id="cam-video" playsinline autoplay muted></video>
+            <canvas id="cam-canvas"></canvas>
+            <div class="cam-overlay" id="cam-overlay" style="display:none;"></div>
+            <div class="cam-label">
+              <span id="cam-status"><i class="fas fa-spinner fa-spin"></i> Starting camera...</span>
+            </div>
           </div>
         </div>
         
@@ -464,7 +336,7 @@ td button { min-height: 36px; padding: 6px 10px; }
       </div>
       
       <div class="right-panel">
-        <!-- EXPORT BAR TOP (NEW) -->
+        <!-- EXPORT BAR TOP -->
         <div class="export-bar-top">
           <button class="btn btn-success btn-small" onclick="exportCSV()"><i class="fas fa-file-csv"></i> CSV</button>
           <button class="btn btn-success btn-small" onclick="exportXLSX()"><i class="fas fa-file-excel"></i> Excel</button>
@@ -480,16 +352,10 @@ td button { min-height: 36px; padding: 6px 10px; }
         
         <!-- SEARCH BAR -->
         <div class="search-bar">
-          <input type="text" class="search-input" id="scan-search" 
-                 placeholder="🔍 Search label or location...">
+          <input type="text" class="search-input" id="scan-search" placeholder="🔍 Search...">
         </div>
         
-        <!-- PULL DOWN INDICATOR -->
-        <div class="pull-indicator" id="pull-indicator">
-          <span class="spinner"></span> Loading more scans...
-        </div>
-        
-        <!-- TABLE WITH VIRTUAL SCROLL -->
+        <!-- TABLE -->
         <div class="table-scroll" id="table-scroll-area" onscroll="handleScroll(event)">
           <table>
             <thead>
@@ -501,38 +367,29 @@ td button { min-height: 36px; padding: 6px 10px; }
                 <th>Edit</th>
               </tr>
             </thead>
-            <tbody id="scan-table">
-              <tr><td colspan="5" class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading...</td></tr>
-            </tbody>
+            <tbody id="scan-table"></tbody>
             <tfoot>
               <tr><td colspan="5" class="scroll-loader" id="scroll-loader">Loading...</td></tr>
             </tfoot>
           </table>
         </div>
         
-        <!-- BOTTOM BAR WITH CLEAR -->
+        <!-- EXPORT BAR BOTTOM -->
         <div class="export-bar-bottom">
           <button class="btn btn-danger btn-small" onclick="clearAllData()"><i class="fas fa-trash"></i> Clear</button>
-          <button class="btn btn-success btn-small" onclick="exportCSV()"><i class="fas fa-download"></i> Export CSV</button>
-          <button class="btn btn-success btn-small" onclick="exportXLSX()"><i class="fas fa-download"></i> Export Excel</button>
-        </div>
-        
-        <!-- LOADING OVERLAY -->
-        <div class="loading-overlay" id="loading-overlay">
-          <div class="loading-spinner"></div>
+          <button class="btn btn-success btn-small" onclick="exportCSV()"><i class="fas fa-download"></i> CSV</button>
+          <button class="btn btn-success btn-small" onclick="exportXLSX()"><i class="fas fa-download"></i> Excel</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- HISTORY PANE (READ-ONLY, NO DELETE) -->
+  <!-- HISTORY PANE -->
   <div class="pane" id="pane-history">
     <div class="panel-header bg-primary"><i class="fas fa-history"></i> SCAN HISTORY</div>
-    
     <div class="search-bar">
-      <input type="text" class="search-input" id="history-search" placeholder="🔍 Search label ID, location...">
+      <input type="text" class="search-input" id="history-search" placeholder="🔍 Search...">
     </div>
-    
     <div class="table-scroll">
       <table>
         <thead>
@@ -546,30 +403,23 @@ td button { min-height: 36px; padding: 6px 10px; }
         <tbody id="history-table"></tbody>
       </table>
     </div>
-    
-    <!-- EXPORT ONLY - NO CLEAR BUTTON -->
     <div class="export-bar-bottom">
       <button class="btn btn-success btn-small" onclick="exportCSV()"><i class="fas fa-download"></i> CSV</button>
       <button class="btn btn-success btn-small" onclick="exportXLSX()"><i class="fas fa-download"></i> Excel</button>
-      <button class="btn btn-secondary btn-small" onclick="exportAllScans()"><i class="fas fa-file"></i> All Data</button>
     </div>
   </div>
 
   <!-- LOCATIONS PANE -->
   <div class="pane" id="pane-locations">
     <div class="panel-header bg-success"><i class="fas fa-chart-pie"></i> LOCATION STATS</div>
-    
     <div class="search-bar">
-      <input type="text" class="search-input" id="locations-search" placeholder="🔍 Search location name...">
+      <input type="text" class="search-input" id="locations-search" placeholder="🔍 Search location...">
     </div>
-    
     <div class="locations-pane" id="locations-list">
-      <div class="empty-state"><i class="fas fa-chart-line"></i><br>No scan data yet</div>
+      <div class="empty-state"><i class="fas fa-chart-line"></i><br>No data yet</div>
     </div>
-    
     <div class="export-bar-bottom">
-      <button class="btn btn-success btn-small" onclick="exportLocationReport()"><i class="fas fa-download"></i> Location Report</button>
-      <button class="btn btn-secondary btn-small" onclick="exportAllScans()"><i class="fas fa-file"></i> All Data</button>
+      <button class="btn btn-success btn-small" onclick="exportLocationReport()"><i class="fas fa-download"></i> Report</button>
     </div>
   </div>
 
@@ -580,7 +430,7 @@ td button { min-height: 36px; padding: 6px 10px; }
 <!-- FIREBASE MODULE -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
-  import { getFirestore, collection, doc, setDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+  import { getFirestore, collection, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyAKF_gFklQ1hCC_xImc8OwX3QeeNO7OkB8",
@@ -593,139 +443,81 @@ td button { min-height: 36px; padding: 6px 10px; }
   };
 
   let db = null;
-  let fbConnected = false;
-  let syncQueue = [];
-  let lastSyncTime = 0;
-
   window.fbConnected = false;
   window.db = null;
 
-  // Expose functions globally
   window.saveToFirebase = async function() {
-    if (!fbConnected || !db) return Promise.resolve();
+    if (!window.fbConnected || !db) return;
     try {
       const scansArray = S.scans.map(s => ({
         sq: s.sq, labelId: s.labelId, location: s.location,
         timestamp: s.timestamp, timeStr: s.timeStr
       }));
-      
       await setDoc(doc(db, 'inp_scan', 'main'), {
         data: scansArray, lastLocation: S.currentLocation,
         isLocationMode: S.isLocationMode, updatedAt: serverTimestamp()
       }, { merge: true });
-      
       updateSyncStatus('connected');
-      return true;
-    } catch(err) {
-      console.error('Firebase sync error:', err);
-      updateSyncStatus('error');
-      return false;
-    }
+    } catch(err) { console.error('Sync error:', err); }
   };
-
-  window.reloadFirebase = function() { initFirebase(); };
 
   function updateSyncStatus(status) {
     const el = document.getElementById('sync-status');
-    const icons = { connected: 'fa-check-circle', syncing: 'fa-spinner fa-spin', error: 'fa-exclamation-circle' };
-    if (status === 'connected') {
-      el.innerHTML = `<i class="fas ${icons[status]}"></i> Synced`;
-      el.className = 'sync-status sync-ok';
-    } else if (status === 'syncing') {
-      el.innerHTML = `<i class="fas ${icons[status]}"></i> Syncing`;
-      el.className = 'sync-status sync-syncing';
-    } else if (status === 'error') {
-      el.innerHTML = `<i class="fas ${icons[status]}"></i> Offline`;
-      el.className = 'sync-status sync-error';
-    } else {
-      el.textContent = 'Local';
-      el.className = 'sync-status';
-    }
+    if (status === 'connected') { el.innerHTML = '<i class="fas fa-check-circle"></i> Synced'; el.className = 'sync-status sync-ok'; }
+    else if (status === 'error') { el.innerHTML = '<i class="fas fa-exclamation-circle"></i> Offline'; el.className = 'sync-status sync-error'; }
+    else { el.textContent = 'Local'; el.className = 'sync-status'; }
   }
 
-  async function initFirebase() {
+  function initFirebase() {
     try {
       const app = initializeApp(firebaseConfig);
       db = getFirestore(app);
-      fbConnected = true;
       window.fbConnected = true;
       window.db = db;
-      
       updateSyncStatus('connected');
       showToast('Firebase connected!', 'ok');
-      await saveToFirebase();
-      listenRemoteChanges();
-      
-      document.getElementById('fb-project-id').value = firebaseConfig.projectId;
-      document.getElementById('fb-api-key').value = '•'.repeat(20);
-      
-    } catch(err) {
-      console.error('Firebase init error:', err);
-      updateSyncStatus('error');
-      showToast('Connection failed', 'err');
-    }
-  }
-
-  function listenRemoteChanges() {
-    if (!fbConnected || !db) return;
-    onSnapshot(collection(db, 'inp_scan'), (snapshot) => {
-      snapshot.docs.forEach(docSnap => {
-        const data = docSnap.data();
-        if (data.data && Array.isArray(data.data)) {
-          const remoteScans = data.data.map(s => ({
-            sq: s.sq, labelId: s.labelId, location: s.location,
-            timestamp: s.timestamp, timeStr: s.timeStr
-          }));
-          if (JSON.stringify(remoteScans) !== JSON.stringify(S.scans)) {
-            S.scans = remoteScans;
-            S.currentLocation = data.lastLocation || null;
-            S.isLocationMode = data.isLocationMode !== undefined ? data.isLocationMode : true;
-            save();
-            updateLocationDisplay();
-            renderTable(false);
-            renderRecent();
-            showToast('Synced from cloud', 'ok');
+      window.saveToFirebase();
+      onSnapshot(collection(db, 'inp_scan'), (snapshot) => {
+        snapshot.docs.forEach(d => {
+          const data = d.data();
+          if (data.data && Array.isArray(data.data)) {
+            const remoteScans = data.data.map(s => ({sq: s.sq, labelId: s.labelId, location: s.location, timestamp: s.timestamp, timeStr: s.timeStr}));
+            if (JSON.stringify(remoteScans) !== JSON.stringify(S.scans)) {
+              S.scans = remoteScans;
+              S.currentLocation = data.lastLocation || null;
+              S.isLocationMode = data.isLocationMode !== undefined ? data.isLocationMode : true;
+              save();
+              updateLocationDisplay();
+              renderTable(true);
+              renderRecent();
+            }
           }
-        }
+        });
       });
-    });
+    } catch(err) { console.error('Firebase error:', err); updateSyncStatus('error'); }
   }
 
   window.addEventListener('load', () => setTimeout(initFirebase, 500));
+  window.openFirebaseModal = () => showToast('Firebase already configured', 'info');
+  window.closeFirebaseModal = () => {};
+  window.reloadFirebase = () => initFirebase();
 </script>
 
 <script>
-// ================================
-// STATE & PERFORMANCE CONFIG
-// ================================
+// =====================================
+// STATE
+// =====================================
 const S = {
   scans: [], history: [], filter: 'all',
   camActive: false, camStream: null, camTimer: null,
   currentLocation: null, isLocationMode: true,
-  virtualScroll: { currentIndex: 0, pageSize: 50 },
-  lastRenderTime: 0
+  virtualScroll: { currentIndex: 0, pageSize: 50 }
 };
 
-// Performance monitoring
-let frameCount = 0, lastFrameTime = performance.now();
-
-// ================================
-// LOCAL STORAGE
-// ================================
 function save() {
   try {
-    const start = performance.now();
-    localStorage.setItem('inp_scans', JSON.stringify({
-      scans: S.scans, currentLocation: S.currentLocation
-    }));
-    const saveTime = performance.now() - start;
-    
-    // Debounced Firebase sync (max once per 2s)
-    const now = Date.now();
-    if (window.fbConnected && (now - lastSyncTime > 2000)) {
-      lastSyncTime = now;
-      window.saveToFirebase();
-    }
+    localStorage.setItem('inp_scans', JSON.stringify({scans: S.scans, currentLocation: S.currentLocation}));
+    if (window.fbConnected) window.saveToFirebase();
   } catch(e) { console.error('Save error:', e); }
 }
 
@@ -740,39 +532,21 @@ function load() {
   } catch(e) { console.error('Load error:', e); }
 }
 
-// ================================
-// INITIALIZATION
-// ================================
+// =====================================
+// INIT
+// =====================================
 window.onload = function() {
-  const perfStart = performance.now();
   load();
   updateLocationDisplay();
   renderKPIs();
-  renderTable(true); // Full render initially
+  renderTable(true);
   renderRecent();
   document.getElementById('barcode-inp').focus();
-  
-  // Start FPS monitor
-  requestAnimationFrame(monitorFPS);
-  console.log(`Init complete in ${(performance.now() - perfStart).toFixed(0)}ms`);
 };
 
-function monitorFPS() {
-  frameCount++;
-  const now = performance.now();
-  if (now - lastFrameTime >= 1000) {
-    const fps = frameCount;
-    frameCount = 0;
-    lastFrameTime = now;
-    const perfMonitor = document.getElementById('perf-monitor');
-    if(perfMonitor) perfMonitor.textContent = `FPS: ${fps} | Scans: ${S.scans.length}`;
-  }
-  requestAnimationFrame(monitorFPS);
-}
-
-// ================================
-// LOCATION MANAGEMENT
-// ================================
+// =====================================
+// LOCATION
+// =====================================
 function getLocationScanCount(location) {
   return S.scans.filter(s => s.location === location).length;
 }
@@ -785,8 +559,7 @@ function updateLocationDisplay() {
   if (S.currentLocation) {
     display.style.display = 'flex';
     valueEl.textContent = S.currentLocation;
-    const count = getLocationScanCount(S.currentLocation);
-    countEl.textContent = count.toString();
+    countEl.textContent = getLocationScanCount(S.currentLocation);
   } else {
     display.style.display = 'none';
   }
@@ -802,12 +575,12 @@ function updateModeIndicator() {
     indicator.innerHTML = '<i class="fas fa-map-marker-alt"></i> SET LOCATION';
     indicator.className = 'mode-indicator mode-location';
     inputLabel.textContent = 'SCAN LOCATION';
-    modeDesc.innerHTML = '<i class="fas fa-info-circle"></i> First scan location code (starts with R/)';
+    modeDesc.innerHTML = '<i class="fas fa-info-circle"></i> First scan location (starts with R/)';
   } else {
-    indicator.innerHTML = '<i class="fas fa-barcode"></i> LABEL ID SCAN';
+    indicator.innerHTML = '<i class="fas fa-barcode"></i> LABEL SCAN';
     indicator.className = 'mode-indicator mode-label';
     inputLabel.textContent = 'SCAN LABEL';
-    modeDesc.textContent = 'Scanning labels for: ' + (S.currentLocation || 'NO LOCATION');
+    modeDesc.textContent = 'Scanning for: ' + (S.currentLocation || 'NO LOCATION');
   }
 }
 
@@ -816,12 +589,12 @@ function changeLocation() {
   document.getElementById('barcode-inp').value = '';
   document.getElementById('barcode-inp').focus();
   updateModeIndicator();
-  showToast('Switched to Location Mode', 'warn');
+  showToast('Location Mode', 'warn');
 }
 
-// ================================
-// SCAN FUNCTIONALITY - OPTIMIZED
-// ================================
+// =====================================
+// SCAN LOGIC
+// =====================================
 function submitScan() {
   const rawValue = document.getElementById('barcode-inp').value.trim();
   if (!rawValue) { showToast('Enter value', 'warn'); return; }
@@ -829,18 +602,17 @@ function submitScan() {
   const upperVal = rawValue.toUpperCase();
   
   if (upperVal.startsWith('R')) {
-    // Setting location
     S.currentLocation = upperVal;
     S.isLocationMode = false;
-    S.history.push(JSON.stringify({ scans: S.scans, currentLocation: S.currentLocation }));
+    S.history.push(JSON.stringify({scans: S.scans, currentLocation: S.currentLocation}));
     if (S.history.length > 50) S.history.shift();
     save();
     updateLocationDisplay();
-    showToast(`✅ Location: ${upperVal}`, 'ok');
+    showToast('✅ ' + upperVal, 'ok');
     document.getElementById('barcode-inp').value = '';
     document.getElementById('barcode-inp').focus();
     renderKPIs();
-    renderTable(false); // Partial render
+    renderTable(false);
     renderRecent();
     return;
   }
@@ -850,38 +622,31 @@ function submitScan() {
     return;
   }
   
-  // Snapshot for undo
-  S.history.push(JSON.stringify({ scans: S.scans, currentLocation: S.currentLocation }));
+  S.history.push(JSON.stringify({scans: S.scans, currentLocation: S.currentLocation}));
   if (S.history.length > 50) S.history.shift();
   
-  // Optimized scan creation
   const scan = {
     sq: S.scans.length + 1,
     labelId: upperVal,
     location: S.currentLocation,
     timestamp: new Date().toISOString(),
-    timeStr: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    timeStr: new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
   };
   
   S.scans.push(scan);
-  
-  // Save with debounce
   save();
-  
-  showToast(`✅ ${upperVal}`, 'ok');
+  showToast('✅ ' + upperVal, 'ok');
   document.getElementById('barcode-inp').value = '';
   document.getElementById('barcode-inp').focus();
-  
   updateLocationDisplay();
   renderKPIs();
-  renderTable(false); // Only append, don't rebuild
+  renderTable(false);
   renderRecent();
 }
 
 function undoLast() {
   if (S.history.length === 0) { showToast('Nothing to undo', 'warn'); return; }
-  const prev = S.history.pop();
-  const restored = JSON.parse(prev);
+  const restored = JSON.parse(S.history.pop());
   S.scans = restored.scans;
   S.currentLocation = restored.currentLocation;
   save();
@@ -893,14 +658,14 @@ function undoLast() {
 }
 
 function clearAllData() {
-  if (!confirm('Clear ALL scans?\n\nThis clears local data only.\nHistory remains in Firebase cloud.')) return;
+  if (!confirm('Clear ALL local scans? (Cloud data preserved)')) return;
   S.scans = [];
   S.history = [];
   S.currentLocation = null;
   S.isLocationMode = true;
   S.virtualScroll.currentIndex = 0;
   save();
-  showToast('Cleared local data', 'warn');
+  showToast('Cleared', 'warn');
   updateLocationDisplay();
   renderKPIs();
   renderTable(true);
@@ -910,7 +675,6 @@ function clearAllData() {
 function editLabelId(sq) {
   const row = document.querySelector(`tr[data-sq="${sq}"] td:nth-child(2)`);
   const original = row.textContent;
-  
   row.innerHTML = `<input type="text" class="form-input" value="${original}" 
                     style="padding:6px 10px;font-size:12px" onblur="finalizeEdit(${sq}, this)" 
                     onkeydown="if(event.key==='Enter')this.blur()">`;
@@ -931,46 +695,104 @@ function finalizeEdit(sq, input) {
   }
 }
 
-// ================================
-// CAMERA - OPTIMIZED
-// ================================
+// =====================================
+// CAMERA - FIXED VERSION
+// =====================================
 async function toggleCamera() {
+  const video = document.getElementById('cam-video');
+  const canvas = document.getElementById('cam-canvas');
+  const ctx = canvas.getContext('2d');
+  const statusEl = document.getElementById('cam-status');
+  const overlay = document.getElementById('cam-overlay');
+  const wrapper = document.getElementById('cam-wrap');
+  
   if (S.camActive) { stopCamera(); return; }
   
+  statusEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Requesting camera...';
+  overlay.style.display = 'none';
+  wrapper.style.display = 'block';
+  
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } }
-    });
+    // Try multiple camera constraints for better compatibility
+    const constraints = [
+      { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
+      { video: { facingMode: 'environment' } },
+      { video: true }
+    ];
+    
+    let stream = null;
+    for (const constraint of constraints) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraint);
+        break;
+      } catch(e) { continue; }
+    }
+    
+    if (!stream) throw new Error('Could not access camera');
+    
     S.camStream = stream;
     S.camActive = true;
     
-    const vid = document.getElementById('cam-video');
-    vid.srcObject = stream;
-    document.getElementById('cam-wrap').style.display = 'block';
+    video.srcObject = stream;
+    statusEl.innerHTML = '<i class="fas fa-bullseye"></i> Ready - Point at barcode';
+    overlay.style.display = 'block';
     
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
+    video.onloadedmetadata = function() {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+    };
     
-    // Slower scan interval for better battery
+    // More aggressive scan interval (every 100ms for faster detection)
     S.camTimer = setInterval(() => {
-      if (vid.readyState !== vid.HAVE_ENOUGH_DATA) return;
-      canvas.width = vid.videoWidth;
-      canvas.height = vid.videoHeight;
-      ctx.drawImage(vid, 0, 0);
+      if (!S.camActive || video.readyState !== video.HAVE_ENOUGH_DATA) return;
       
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(imgData.data, canvas.width, canvas.height);
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
       
-      if (code && code.data) {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      
+      // FIX: Ensure jsQR is available
+      if (typeof jsQR === 'undefined') {
+        statusEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Library loading...';
+        return;
+      }
+      
+      const code = jsQR(imageData.data, canvas.width, canvas.height, {
+        inversionAttempts: 'dontInvert'
+      });
+      
+      if (code) {
+        // Draw detection box
+        ctx.strokeStyle = '#00FF00';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(code.location.topLeftCorner.x, code.location.topLeftCorner.y,
+                       code.location.bottomRightCorner.x - code.location.topLeftCorner.x,
+                       code.location.bottomRightCorner.y - code.location.topLeftCorner.y);
+        
+        // Detected!
         document.getElementById('barcode-inp').value = code.data;
         stopCamera();
-        showToast('Barcode detected!', 'ok');
+        showToast('📷 Barcode: ' + code.data, 'ok');
         document.getElementById('barcode-inp').focus();
+        
+        // Auto-submit after 2 seconds if location is set
+        setTimeout(() => {
+          if (!S.isLocationMode && S.currentLocation && document.getElementById('barcode-inp').value) {
+            submitScan();
+          }
+        }, 2000);
       }
-    }, 300); // Reduced from 200 to save CPU
+    }, 100); // Faster scanning (was 300ms)
     
   } catch(err) {
-    showToast('Camera denied', 'err');
+    console.error('Camera error:', err);
+    statusEl.innerHTML = '<i class="fas fa-times-circle"></i> Camera error: ' + err.message;
+    showToast('Camera denied - Check permissions', 'err');
+    setTimeout(() => {
+      if (S.camActive) stopCamera();
+    }, 2000);
   }
 }
 
@@ -982,11 +804,13 @@ function stopCamera() {
   clearInterval(S.camTimer);
   S.camActive = false;
   document.getElementById('cam-wrap').style.display = 'none';
+  document.getElementById('cam-status').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Ready';
+  document.getElementById('cam-overlay').style.display = 'none';
 }
 
-// ================================
-// DUPLICATE DETECTION
-// ================================
+// =====================================
+// DUPLICATES
+// =====================================
 function getDuplicateLabels() {
   const counts = {};
   S.scans.forEach(s => { counts[s.labelId] = (counts[s.labelId] || 0) + 1; });
@@ -997,37 +821,33 @@ function isDuplicate(labelId) {
   return getDuplicateLabels().includes(labelId);
 }
 
-// ================================
-// RENDERING - OPTIMIZED
-// ================================
+// =====================================
+// RENDERING
+// =====================================
 function renderKPIs() {
   const total = S.scans.length;
   const uniqueLabels = new Set(S.scans.map(s => s.labelId)).size;
   const duplicates = S.scans.filter(s => isDuplicate(s.labelId)).length;
   
-  setText('k-total', total);
-  setText('k-unique', uniqueLabels);
-  setText('k-dupes', duplicates);
+  document.getElementById('k-total').textContent = total;
+  document.getElementById('k-unique').textContent = uniqueLabels;
+  document.getElementById('k-dupes').textContent = duplicates;
   
-  // Update filter chips efficiently
   const uniqueCount = S.scans.filter(s => !isDuplicate(s.labelId)).length;
   document.querySelector('[data-filter="all"]').innerHTML = `<i class="fas fa-list"></i> All (${total})`;
   document.querySelector('[data-filter="unique"]').innerHTML = `<i class="fas fa-check"></i> Unique (${uniqueCount})`;
   document.querySelector('[data-filter="duplicate"]').innerHTML = `<i class="fas fa-exclamation-triangle"></i> Dups (${duplicates})`;
 }
 
-// Virtual scroll for performance
 function renderTable(fullUpdate = false) {
   const tbody = document.getElementById('scan-table');
   const filterBar = document.getElementById('filter-bar');
   const searchInput = document.getElementById('scan-search');
   const scrollArea = document.getElementById('table-scroll-area');
   
-  // Search handler with debounce
   searchInput.oninput = debounce(renderTable, 150);
   const searchQ = searchInput.value.toLowerCase();
   
-  // Filter click handlers
   filterBar.querySelectorAll('.filter-chip').forEach(chip => {
     chip.onclick = () => {
       filterBar.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('selected'));
@@ -1038,7 +858,6 @@ function renderTable(fullUpdate = false) {
     };
   });
   
-  // Get filtered data
   let filtered = S.scans.slice().reverse();
   if (S.filter === 'unique') filtered = filtered.filter(s => !isDuplicate(s.labelId));
   if (S.filter === 'duplicate') filtered = filtered.filter(s => isDuplicate(s.labelId));
@@ -1050,8 +869,6 @@ function renderTable(fullUpdate = false) {
   }
   
   const dupes = getDuplicateLabels();
-  const totalPages = Math.ceil(filtered.length / S.virtualScroll.pageSize);
-  const currentPage = Math.floor(S.virtualScroll.currentIndex / S.virtualScroll.pageSize);
   const maxVisible = Math.min(S.virtualScroll.pageSize, filtered.length - S.virtualScroll.currentIndex);
   
   if (fullUpdate) {
@@ -1060,55 +877,43 @@ function renderTable(fullUpdate = false) {
   }
   
   if (maxVisible <= 0 && fullUpdate) {
-    tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><i class="fas fa-search"></i><br>No results</td></tr>';
-    document.getElementById('scroll-loader').classList.remove('show');
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No results</td></tr>';
     return;
   }
   
-  // Append new rows efficiently
+  const fragment = document.createDocumentFragment();
   for (let i = 0; i < maxVisible; i++) {
     const s = filtered[S.virtualScroll.currentIndex + i];
     if (!s) continue;
     
-    const isDupe = dupes.includes(s.labelId);
     const tr = document.createElement('tr');
     tr.setAttribute('data-sq', s.sq);
     tr.innerHTML = `
       <td>${s.sq}</td>
-      <td class="${isDupe ? 'duplicate-highlight' : ''}">${s.labelId}</td>
+      <td class="${isDuplicate(s.labelId) ? 'duplicate-highlight' : ''}">${s.labelId}</td>
       <td>${s.location}</td>
       <td style="color:#888">${s.timeStr}</td>
       <td><button class="btn btn-secondary btn-small" onclick="editLabelId(${s.sq})"><i class="fas fa-pen"></i></button></td>
     `;
-    tbody.appendChild(tr);
+    fragment.appendChild(tr);
   }
+  tbody.appendChild(fragment);
   
   S.virtualScroll.currentIndex += maxVisible;
-  
-  // Show/hide scroll loader
-  const scrollLoader = document.getElementById('scroll-loader');
-  if (S.virtualScroll.currentIndex >= filtered.length) {
-    scrollLoader.classList.remove('show');
-  } else {
-    scrollLoader.classList.add('show');
-  }
+  document.getElementById('scroll-loader').classList.toggle('show', S.virtualScroll.currentIndex < filtered.length);
 }
 
 function handleScroll(event) {
-  const scrollArea = event.target;
-  const threshold = scrollArea.scrollTop + scrollArea.clientHeight - 50;
-  if (threshold >= scrollArea.scrollHeight) {
-    const scrollLoader = document.getElementById('scroll-loader');
-    if (scrollLoader.classList.contains('show')) {
-      renderTable(false);
-    }
+  const area = event.target;
+  if (area.scrollTop + area.clientHeight >= area.scrollHeight - 100) {
+    const loader = document.getElementById('scroll-loader');
+    if (loader.classList.contains('show')) renderTable(false);
   }
 }
 
-// Debounce utility for performance
 function debounce(func, wait) {
   let timeout;
-  return function executedFunction(...args) {
+  return function(...args) {
     clearTimeout(timeout);
     timeout = setTimeout(() => func.apply(this, args), wait);
   };
@@ -1120,28 +925,22 @@ function renderRecent() {
   const dupes = getDuplicateLabels();
   
   if (!recent.length) {
-    el.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><br>No scans yet</div>';
+    el.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><br>No scans</div>';
     return;
   }
   
   el.innerHTML = recent.map(s => {
     const isDupe = dupes.includes(s.labelId);
-    return `
-      <div class="scan-item ${isDupe ? 'duplicate' : 'complete'}">
-        <div class="scan-top">
-          <span>${s.labelId}${isDupe ? ' ⚠️ DUP' : ''}</span>
-          <span>${s.timeStr}</span>
-        </div>
-        <div class="scan-sub">→ ${s.location}</div>
-      </div>`;
+    return `<div class="scan-item ${isDupe ? 'duplicate' : 'complete'}">
+      <div class="scan-top"><span>${s.labelId}${isDupe ? ' ⚠️ DUP' : ''}</span><span>${s.timeStr}</span></div>
+      <div class="scan-sub">→ ${s.location}</div>
+    </div>`;
   }).join('');
 }
 
 function renderLocations() {
   const el = document.getElementById('locations-list');
-  const searchInput = document.getElementById('locations-search');
-  const searchQ = searchInput.value.toLowerCase();
-  searchInput.oninput = debounce(renderLocations, 150);
+  const searchQ = document.getElementById('locations-search').value.toLowerCase();
   
   const grouped = {};
   S.scans.forEach(s => { if (!grouped[s.location]) grouped[s.location] = 0; grouped[s.location]++; });
@@ -1150,34 +949,31 @@ function renderLocations() {
   if (searchQ) sorted = sorted.filter(([loc]) => loc.toLowerCase().includes(searchQ));
   
   if (!sorted.length) {
-    el.innerHTML = '<div class="empty-state"><i class="fas fa-chart-line"></i><br>No scan data yet</div>';
+    el.innerHTML = '<div class="empty-state">No data</div>';
     return;
   }
   
   el.innerHTML = sorted.map(([loc, count]) => {
     const pct = S.scans.length ? Math.round((count / S.scans.length) * 100) : 0;
-    return `
-      <div class="loc-card">
-        <div class="loc-header">
-          <span class="loc-name">${loc}</span>
-          <span class="loc-count">${count}</span>
-        </div>
-        <div class="loc-detail">${count} label${count > 1 ? 's' : ''} • ${pct}% of total</div>
-        <div class="loc-bar"><div class="loc-fill" style="width:${pct}%"></div></div>
-      </div>`;
+    return `<div class="loc-card">
+      <div class="loc-header"><span class="loc-name">${loc}</span><span class="loc-count">${count}</span></div>
+      <div class="loc-bar"><div class="loc-fill" style="width:${pct}%"></div></div>
+    </div>`;
   }).join('');
 }
 
-// ================================
-// EXPORT FUNCTIONS
-// ================================
+document.getElementById('locations-search').oninput = debounce(renderLocations, 150);
+
+// =====================================
+// EXPORT
+// =====================================
 function getDateFilename() {
   const d = new Date();
   return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
 }
 
 function exportCSV() {
-  if (!S.scans.length) { showToast('No data to export', 'warn'); return; }
+  if (!S.scans.length) { showToast('No data', 'warn'); return; }
   const csv = [['Label ID', 'Location'], ...S.scans.map(s => [s.labelId, s.location])]
     .map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
   downloadFile(`INP_SCAN_${getDateFilename()}.csv`, csv, 'text/csv');
@@ -1185,7 +981,7 @@ function exportCSV() {
 }
 
 function exportXLSX() {
-  if (!S.scans.length) { showToast('No data to export', 'warn'); return; }
+  if (!S.scans.length) { showToast('No data', 'warn'); return; }
   const ws = XLSX.utils.json_to_sheet(S.scans.map(s => ({'Label ID': s.labelId, 'Location': s.location})));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Scan Data');
@@ -1198,18 +994,10 @@ function exportLocationReport() {
   S.scans.forEach(s => { if (!grouped[s.location]) grouped[s.location] = 0; grouped[s.location]++; });
   const rows = Object.entries(grouped).map(([loc,count]) => [loc,count]).sort((a,b) => b[1] - a[1]);
   const total = S.scans.length;
-  const csv = [['Location','Scan Count','Percentage'], ...rows.map(r => [...r, (r[1]/total*100).toFixed(1)+'%'])]
+  const csv = [['Location','Count','%'], ...rows.map(r => [...r, (r[1]/total*100).toFixed(1)+'%'])]
     .map(r => r.map(c => `"${c}"`).join(',')).join('\n');
   downloadFile(`INP_LOCATIONS_${getDateFilename()}.csv`, csv, 'text/csv');
-  showToast('Location report exported', 'ok');
-}
-
-function exportAllScans() {
-  if (!S.scans.length) { showToast('No data to export', 'warn'); return; }
-  const csv = [['Sq', 'Label ID', 'Location', 'Date Time'], ...S.scans.map(s => [s.sq, s.labelId, s.location, s.timeStr])]
-    .map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
-  downloadFile(`INP_ALL_${getDateFilename()}.csv`, csv, 'text/csv');
-  showToast('Full data exported', 'ok');
+  showToast('Report exported', 'ok');
 }
 
 function downloadFile(name, content, mime) {
@@ -1220,11 +1008,9 @@ function downloadFile(name, content, mime) {
   URL.revokeObjectURL(url);
 }
 
-// ================================
-// UTILITIES
-// ================================
-function setText(id, val) { document.getElementById(id).textContent = val; }
-
+// =====================================
+// TOAST & TABS
+// =====================================
 function showToast(msg, type='ok') {
   const t = document.getElementById('toast');
   t.className = `toast show toast-${type}`;
@@ -1232,10 +1018,6 @@ function showToast(msg, type='ok') {
   setTimeout(() => t.className = 'toast', 2500);
 }
 
-function openFirebaseModal() { document.getElementById('firebase-modal').classList.add('show'); }
-function closeFirebaseModal() { document.getElementById('firebase-modal').classList.remove('show'); }
-
-// Tab switching
 document.querySelectorAll('.tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -1247,23 +1029,35 @@ document.querySelectorAll('.tab').forEach(tab => {
   });
 });
 
-// Enter key submits scan
+function renderHistory() {
+  const tbody = document.getElementById('history-table');
+  const search = document.getElementById('history-search');
+  search.oninput = renderHistory;
+  
+  const q = search.value.toLowerCase();
+  let filtered = S.scans.slice().reverse();
+  if (q) {
+    filtered = filtered.filter(s => s.labelId.toLowerCase().includes(q) || s.location.toLowerCase().includes(q));
+  }
+  
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No records</td></tr>';
+    return;
+  }
+  
+  tbody.innerHTML = filtered.map(s => `
+    <tr><td>${s.sq}</td><td>${s.labelId}</td><td>${s.location}</td><td style="color:#666">${s.timeStr}</td></tr>
+  `).join('');
+}
+
 document.getElementById('barcode-inp').addEventListener('keydown', e => {
   if (e.key === 'Enter') submitScan();
 });
 
-// Keyboard shortcuts
 document.addEventListener('keydown', e => {
   if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undoLast(); }
   if (e.key === 'Escape') stopCamera();
 });
-
-// Pull-to-refresh disabled on body to allow table scrolling
-document.body.addEventListener('touchmove', e => {
-  if (e.target.closest('.table-scroll') || e.target.closest('.locations-pane') || e.target.closest('.recent-section')) {
-    e.stopPropagation();
-  }
-}, { passive: false });
 </script>
 </body>
 </html>

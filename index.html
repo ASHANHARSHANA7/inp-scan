@@ -3,1061 +3,534 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>INP SCAN</title>
+<title>INP SCAN PRO</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<!-- FIXED: Use working jsQR CDN -->
-<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
-:root {
-  --primary: #2E75B6; --dark-blue: #1F3864; --light-blue: #D6E4F0;
-  --green: #00B050; --green-light: #C6EFCE; --green-dark: #375623;
-  --red: #C00000; --red-light: #FFC7CE; --red-dark: #9C0006;
-  --orange: #C55A11; --yellow: #FFC000; --gray: #F2F2F2; --border: #D0D0D0;
+*{box-sizing:border-box;margin:0;padding:0; -webkit-tap-highlight-color: transparent;}
+:root{
+  --primary:#2E75B6;--dark-blue:#1F3864;--light-blue:#D6E4F0;
+  --green:#00B050;--green-light:#C6EFCE;--green-dark:#375623;
+  --red:#C00000;--red-light:#FFC7CE;--red-dark:#9C0006;
+  --orange:#C55A11;--yellow:#FFC000;
+  --gray:#F2F2F2;--border:#D0D0D0;
 }
-
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-  font-size: 14px; background: #f5f5f5; color: #1a1a1a;
-  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
-}
+body{font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size:14px;background:#f5f5f5;color:#1a1a1a;height:100vh;display:flex;flex-direction:column;overflow:hidden}
 
 /* TOP BAR */
-.topbar {
-  background: var(--dark-blue); color: #fff; padding: 10px 12px;
-  display: flex; align-items: center; justify-content: space-between;
-  height: 52px; flex-shrink: 0; position: sticky; top: 0; z-index: 1000;
-}
-.topbar h1 { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-.kpi-bar { display: flex; gap: 2px; flex-wrap: wrap; }
-.kpi { text-align: center; padding: 3px 6px; background: rgba(255,255,255,.15); border-radius: 4px; min-width: 50px; }
-.kpi .v { font-size: 14px; font-weight: 700; line-height: 1; }
-.kpi .l { font-size: 8px; opacity: .8; margin-top: 1px; }
-
-/* BUTTONS */
-.btn {
-  padding: 12px 16px; font-size: 13px; font-weight: 600; border-radius: 8px;
-  cursor: pointer; border: none; display: flex; align-items: center;
-  justify-content: center; gap: 6px; transition: all .15s ease;
-  min-height: 44px; -webkit-appearance: none;
-}
-.btn:active { transform: scale(.98); opacity: .85; }
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-secondary { background: var(--dark-blue); color: #fff; }
-.btn-danger { background: var(--red); color: #fff; }
-.btn-success { background: var(--green); color: #fff; }
-.btn-small { padding: 8px 12px; font-size: 12px; min-height: 40px; }
+.topbar{background:var(--dark-blue);color:#fff;padding:0 12px;display:flex;align-items:center;justify-content:space-between;height:60px;flex-shrink:0; box-shadow: 0 2px 4px rgba(0,0,0,0.2);}
+.topbar h1{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px}
+.kpi-bar{display:flex;gap:4px;}
+.kpi{text-align:center;padding:4px 8px;background:rgba(255,255,255,.1);border-radius:4px; min-width: 50px;}
+.kpi .v{font-size:16px;font-weight:700;line-height:1}
+.kpi .l{font-size:8px;opacity:.75;margin-top:2px; text-transform: uppercase;}
 
 /* TABS */
-.tabs {
-  background: #fff; border-bottom: 2px solid var(--border);
-  display: flex; flex-shrink: 0; height: 48px;
-}
-.tab {
-  flex: 1; padding: 10px; font-size: 12px; font-weight: 600;
-  cursor: pointer; border-bottom: 3px solid transparent; color: #666;
-  display: flex; align-items: center; justify-content: center; gap: 5px;
-}
-.tab.active { border-bottom-color: var(--primary); color: var(--primary); }
+.tabs{background:#fff;border-bottom:1px solid var(--border);display:flex;flex-shrink:0}
+.tab{flex:1; padding:12px 0;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;color:#666;display:flex;flex-direction:column;align-items:center;gap:2px; transition: 0.2s;}
+.tab.active{border-bottom-color:var(--primary);color:var(--primary); background: #f0f7ff;}
+.tab i { font-style: normal; font-size: 18px; }
 
 /* MAIN */
-.main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
-.pane { display: none; flex: 1; overflow: hidden; flex-direction: column; }
-.pane.active { display: flex; }
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column; position: relative;}
+.pane{display:none;flex:1;overflow:hidden;flex-direction:column}
+.pane.active{display:flex}
 
-/* SCAN CONTAINER */
-.scan-container { display: flex; flex: 1; overflow: hidden; }
-.left-panel { width: 100%; max-width: 400px; flex-shrink: 0; display: flex; flex-direction: column;
-  background: #fff; border-right: 1px solid var(--border); }
-.right-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
+/* SCAN PANE */
+.scan-container{display:flex;flex:1;overflow:hidden; flex-direction: column;}
+.input-panel{padding:12px; background:#fff; border-bottom:1px solid var(--border); flex-shrink: 0;}
+.location-status { display: flex; align-items: center; justify-content: space-between; background: var(--light-blue); padding: 10px 15px; border-radius: 8px; margin-bottom: 12px; border: 1px solid var(--primary); }
+.location-info { display: flex; flex-direction: column; }
+.location-info .label { font-size: 10px; font-weight: 700; color: var(--primary); }
+.location-info .value { font-size: 18px; font-weight: 800; color: var(--dark-blue); }
+.location-count { background: var(--primary); color: white; padding: 4px 10px; border-radius: 20px; font-weight: 700; font-size: 14px; }
 
-@media(max-width: 768px) {
-  .left-panel { width: 100%; max-height: 55vh; order: 1; }
-  .right-panel { flex: 1; order: 2; }
-}
+.scan-input-group { position: relative; }
+.form-input{width:100%;padding:14px 12px;font-size:16px;border:2px solid var(--border);border-radius:8px;outline:none; transition: 0.2s;}
+.form-input:focus{border-color:var(--primary); background: #fff;}
+.form-input.loc-mode { border-color: var(--orange); background: #fff9f0; }
 
-.panel-header {
-  padding: 8px 12px; font-size: 11px; font-weight: 700; letter-spacing: .5px;
-  color: #fff; flex-shrink: 0; text-transform: uppercase;
-}
-.bg-primary { background: var(--primary); }
-.bg-success { background: var(--green); }
+.btn-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+.btn{padding:12px;font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center;gap:6px; transition: opacity 0.1s;}
+.btn:active { opacity: 0.7; }
+.btn-primary{background:var(--primary);color:#fff}
+.btn-secondary{background:var(--dark-blue);color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-success{background:var(--green);color:#fff}
+.btn-warning{background:var(--orange);color:#fff}
 
-/* INPUT SECTION */
-.input-section { padding: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-.input-group { margin-bottom: 10px; }
-.input-group label {
-  font-size: 10px; font-weight: 700; color: #666; display: block; margin-bottom: 4px;
-}
-.form-input {
-  width: 100%; padding: 12px 14px; font-size: 16px;
-  border: 1.5px solid var(--border); border-radius: 8px;
-}
-.form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(46,117,182,.2); }
-.form-input.duplicate { background: var(--red-light); border-color: var(--red); }
-.form-input.current-location { background: var(--green-light); border-color: var(--green); }
+/* CAMERA */
+.camera-wrapper{margin-top: 10px; border-radius:8px;overflow:hidden;background:#000;display:none;position:relative; height: 180px;}
+.camera-wrapper video{width:100%; height: 100%; object-fit:cover}
 
-/* LOCATION DISPLAY */
-.location-display {
-  padding: 10px 12px; background: var(--green-light); border: 1px solid var(--green);
-  border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between;
-  align-items: center;
-}
-.location-display .loc-label { font-size: 10px; font-weight: 700; color: var(--green-dark); }
-.location-display .loc-value { font-size: 15px; font-weight: 700; color: var(--dark-blue); flex: 1; text-align: center; }
-.location-display .loc-count { font-size: 11px; color: var(--green-dark); font-weight: 600; }
-.location-display .loc-edit { background: none; border: none; cursor: pointer; font-size: 16px; color: var(--dark-blue); }
+/* LOCATION LIST (DRAGGABLE AREA) */
+.location-scans-header { padding: 8px 12px; background: #eee; font-weight: 700; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+.location-scans-list { flex: 1; overflow-y: auto; padding: 10px; background: #f9f9f9; }
 
-/* ACTION ROW */
-.action-row { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 8px; margin-top: 10px; }
-.undo-btn {
-  padding: 12px; font-size: 14px; border-radius: 8px; cursor: pointer;
-  border: none; background: var(--red); color: #fff; min-height: 44px;
-}
+/* DRAGGABLE LIST STYLES */
+.loc-item { background: white; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.loc-item-header { padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+.loc-item-header:active { background: #f0f0f0; }
+.loc-item-name { font-weight: 700; font-size: 15px; color: var(--dark-blue); }
+.loc-item-qty { font-weight: 700; color: var(--primary); }
+.loc-details { display: none; padding: 0 10px 10px 10px; background: #fff; border-top: 1px dashed #eee; }
+.loc-details.open { display: block; }
+.label-pill { display: inline-block; padding: 4px 10px; background: #f0f0f0; border-radius: 4px; margin: 4px; font-size: 12px; font-weight: 600; border: 1px solid #ddd; }
+.label-pill.duplicate { background: var(--red-light); color: var(--red-dark); border-color: var(--red); }
 
-/* CAMERA - IMPROVED */
-.camera-wrapper {
-  margin: 12px; border-radius: 8px; overflow: hidden; background: #000;
-  display: none; position: relative; box-shadow: 0 4px 12px rgba(0,0,0,.15);
-}
-.camera-wrapper video { width: 100%; display: block; height: auto; max-height: 250px; object-fit: cover; }
-.camera-wrapper canvas { display: none; }
-.cam-label {
-  font-size: 11px; color: #fff; background: rgba(0,0,0,.7); padding: 8px 12px;
-  position: absolute; bottom: 0; left: 0; right: 0; text-align: center; z-index: 10;
-}
-.cam-overlay {
-  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-  border: 3px solid rgba(0,255,0,.5); border-radius: 8px; margin: 20px;
-  pointer-events: none; z-index: 5; box-shadow: inset 0 0 20px rgba(0,255,0,.2);
-}
-.cam-scanning { animation: scanline 2s linear infinite; }
-@keyframes scanline {
-  0% { border-top-color: rgba(0,255,0,.5); }
-  50% { border-top-color: rgba(0,255,0,1); }
-  100% { border-top-color: rgba(0,255,0,.5); }
-}
-
-/* RECENT SCANS */
-.recent-section { flex: 1; overflow-y: auto; padding: 10px; }
-.scan-item {
-  padding: 10px; border-radius: 8px; margin-bottom: 6px; border-left: 4px solid;
-  background: #f9f9f9; font-size: 12px;
-}
-.scan-item.complete { background: var(--green-light); border-color: var(--green); color: var(--green-dark); }
-.scan-item.pending { background: #fdecea; border-color: var(--red); color: var(--red-dark); }
-.scan-item.duplicate { background: var(--red-light); border-color: var(--red); }
-.scan-item .scan-top { font-weight: 700; font-size: 13px; display: flex; justify-content: space-between; margin-bottom: 4px; }
-.scan-item .scan-sub { opacity: .8; margin-top: 2px; font-size: 11px; }
-
-/* TABLE */
-.filter-bar {
-  display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--border);
-  flex-wrap: wrap; background: #fff;
-}
-.filter-chip {
-  padding: 5px 10px; border-radius: 16px; font-size: 11px; font-weight: 600;
-  border: 1.5px solid transparent; cursor: pointer; background: #e8e8e8; min-height: 32px;
-}
-.filter-chip.selected { border-color: currentColor; }
-.chip-all { background: #e3effd; color: var(--dark-blue); }
-.chip-duplicate { background: var(--red-light); color: var(--red-dark); }
-.chip-unique { background: var(--green-light); color: var(--green-dark); }
-
-.search-bar {
-  padding: 8px 12px; background: #f8f8f8; border-bottom: 1px solid var(--border);
-}
-.search-input {
-  width: 100%; padding: 10px 12px 10px 36px; font-size: 14px;
-  border: 1px solid var(--border); border-radius: 8px;
-  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E") no-repeat 10px center;
-}
-
-.table-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-thead th {
-  position: sticky; top: 0; background: var(--dark-blue); color: #fff;
-  padding: 10px 8px; font-weight: 600; text-align: left; white-space: nowrap; z-index: 2;
-}
-tbody tr { border-bottom: 1px solid #eee; }
-tbody tr:hover { background: #f8fafc; }
-td { padding: 10px 8px; white-space: nowrap; }
-td button { min-height: 36px; padding: 6px 10px; }
-
-.export-bar-top {
-  padding: 6px 10px; display: flex; gap: 6px; border-bottom: 1px solid var(--border);
-  background: #f8f8f8; flex-shrink: 0; overflow-x: auto;
-}
-.export-bar-bottom {
-  padding: 8px 12px; display: flex; gap: 8px; border-top: 1px solid var(--border);
-  background: #f8f8f8; flex-shrink: 0; flex-wrap: wrap;
-}
-
-/* PULL-DOWN & SCROLL */
-.pull-indicator {
-  text-align: center; padding: 12px; color: #888; font-size: 12px;
-  display: none; position: sticky; top: 0; z-index: 100; background: rgba(255,255,255,.95);
-}
-.pull-indicator.show { display: block; }
-.spinner {
-  width: 20px; height: 20px; border: 2px solid #ccc; border-top-color: var(--primary);
-  border-radius: 50%; display: inline-block; animation: spin 1s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.scroll-loader {
-  text-align: center; padding: 15px; color: #888; font-size: 11px; display: none;
-}
-.scroll-loader.show { display: block; }
-
-/* LOCATIONS */
-.locations-pane { padding: 12px; overflow-y: auto; flex: 1; }
-.loc-card {
-  background: #fff; border: 1px solid var(--border); border-radius: 10px;
-  padding: 12px; margin-bottom: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.08);
-}
-.loc-card .loc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.loc-card .loc-name { font-size: 13px; font-weight: 700; color: var(--dark-blue); }
-.loc-card .loc-count { font-size: 16px; font-weight: 700; color: var(--primary); }
-.loc-card .loc-bar { height: 6px; background: #e0e0e0; border-radius: 3px; overflow: hidden; margin-top: 6px; }
-.loc-card .loc-fill { height: 100%; background: var(--green); transition: width .3s; }
+/* HISTORY TABLE */
+.history-controls { padding: 10px; background: #fff; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
+.search-input { flex: 1; padding: 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 14px; }
+.table-scroll { flex: 1; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { background: var(--dark-blue); color: white; padding: 12px 8px; text-align: left; position: sticky; top: 0; z-index: 10; }
+td { padding: 10px 8px; border-bottom: 1px solid #eee; }
+.tr-duplicate { background: var(--red-light); }
 
 /* TOAST */
-.toast {
-  position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%) translateY(20px);
-  padding: 12px 24px; border-radius: 24px; font-size: 13px; font-weight: 600;
-  color: #fff; z-index: 10000; opacity: 0; transition: all .3s;
-  box-shadow: 0 4px 12px rgba(0,0,0,.15); max-width: 90%; text-align: center;
-}
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-.toast.ok { background: var(--green); }
-.toast.err { background: var(--red); }
-.toast.warn { background: var(--orange); }
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:30px;font-size:14px;font-weight:700;color:#fff;z-index:9999;opacity:0;transition:0.3s; pointer-events: none; text-align: center; min-width: 200px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);}
+.toast.show{opacity:1; transform: translateX(-50%) translateY(-10px);}
+.toast-ok{background:var(--green)}
+.toast-err{background:var(--red)}
+.toast-warn{background:var(--orange)}
 
-/* SYNC STATUS */
-.sync-status {
-  position: fixed; top: 54px; right: 12px; font-size: 10px; padding: 4px 10px;
-  border-radius: 12px; background: #e8e8e8; color: #666; z-index: 1000; font-weight: 600;
-  backdrop-filter: blur(4px);
-}
-.sync-ok { background: var(--green-light); color: var(--green-dark); }
-.sync-error { background: var(--red-light); color: var(--red-dark); }
+/* EDIT MODAL */
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; }
+.modal-content { background: white; padding: 20px; border-radius: 12px; width: 90%; max-width: 400px; }
+.modal-title { font-weight: 700; margin-bottom: 15px; font-size: 18px; }
+.modal-input { width: 100%; padding: 12px; border: 2px solid var(--primary); border-radius: 8px; font-size: 18px; margin-bottom: 15px; }
 
-.db-config-btn { background: none; border: none; color: #fff; font-size: 12px; opacity: .6; cursor: pointer; }
-.empty-state { text-align: center; padding: 40px 20px; color: #999; font-size: 13px; }
-.mode-indicator { font-size: 10px; padding: 4px 10px; border-radius: 12px; font-weight: 700; display: inline-flex; gap: 4px; }
-.mode-location { background: var(--dark-blue); color: #fff; }
-.mode-label { background: var(--orange); color: #fff; }
-
-@media(max-width: 480px) {
-  .topbar h1 { font-size: 14px; }
-  .kpi { padding: 2px 4px; min-width: 45px; }
-  .kpi .v { font-size: 13px; }
-  .btn { padding: 10px 12px; font-size: 12px; min-height: 42px; }
-  .camera-wrapper video { max-height: 200px; }
+@media(min-width: 769px) {
+    .scan-container { flex-direction: row; }
+    .input-panel { width: 400px; border-right: 1px solid var(--border); border-bottom: none; }
 }
 </style>
 </head>
 <body>
 
-<!-- TOP BAR -->
 <div class="topbar">
-  <h1><i class="fas fa-barcode"></i> INP SCAN</h1>
-  <button class="db-config-btn" onclick="openFirebaseModal()" title="Database"><i class="fas fa-database"></i></button>
+  <h1>📦 INP SCAN PRO</h1>
   <div class="kpi-bar">
-    <div class="kpi"><div class="v" id="k-total">0</div><div class="l">TOTAL</div></div>
-    <div class="kpi"><div class="v" id="k-unique">0</div><div class="l">UNIQUE</div></div>
-    <div class="kpi"><div class="v" id="k-dupes">0</div><div class="l">DUPE</div></div>
+    <div class="kpi"><div class="v" id="k-total">0</div><div class="l">Total</div></div>
+    <div class="kpi"><div class="v" id="k-dupes">0</div><div class="l">Dupes</div></div>
+    <div class="kpi"><div class="v" id="k-locs">0</div><div class="l">Locs</div></div>
   </div>
 </div>
 
-<!-- SYNC STATUS -->
-<div class="sync-status" id="sync-status"><i class="fas fa-check-circle"></i> Synced</div>
-
-<!-- TABS -->
-<div class="tabs">
-  <div class="tab active" data-tab="scan"><i class="fas fa-camera"></i> Scan</div>
-  <div class="tab" data-tab="history"><i class="fas fa-history"></i> History</div>
-  <div class="tab" data-tab="locations"><i class="fas fa-map-marker-alt"></i> Locations</div>
-</div>
-
-<!-- MAIN -->
 <div class="main">
-
   <!-- SCAN PANE -->
   <div class="pane active" id="pane-scan">
     <div class="scan-container">
-      <div class="left-panel">
-        <div class="panel-header bg-primary"><i class="fas fa-arrow-left"></i> SCAN ENTRY</div>
-        
-        <div class="input-section">
-          <!-- LOCATION DISPLAY -->
-          <div id="location-display" class="location-display" style="display:none;">
-            <span class="loc-label">CURRENT LOCATION</span>
-            <span class="loc-value" id="current-loc-value">---</span>
-            <span class="loc-count" id="loc-scanned-count">0</span>
-            <button class="loc-edit" onclick="changeLocation()"><i class="fas fa-pen"></i></button>
+      <div class="input-panel">
+        <div id="loc-display" class="location-status">
+          <div class="location-info">
+            <span class="label">CURRENT LOCATION</span>
+            <span class="value" id="current-loc">NOT SET</span>
           </div>
-          
-          <div class="input-group">
-            <label id="input-label">SCAN MODE</label>
-            <input type="text" class="form-input" id="barcode-inp" 
-                   placeholder="Scan or paste..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-            <small id="mode-desc" style="color:#666;font-size:9px;display:block;margin-top:4px">
-              <i class="fas fa-info-circle"></i> First scan location (R/), then labels
-            </small>
-          </div>
-          
-          <!-- ACTION BUTTONS -->
-          <div class="action-row">
-            <button class="btn btn-primary" onclick="submitScan()"><i class="fas fa-check"></i> SUBMIT</button>
-            <button class="btn btn-secondary" onclick="toggleCamera()"><i class="fas fa-camera"></i> CAM</button>
-            <button class="undo-btn" onclick="undoLast()"><i class="fas fa-undo"></i></button>
-          </div>
-          
-          <!-- CAMERA WITH VISUAL FEEDBACK -->
-          <div class="camera-wrapper" id="cam-wrap">
-            <video id="cam-video" playsinline autoplay muted></video>
-            <canvas id="cam-canvas"></canvas>
-            <div class="cam-overlay" id="cam-overlay" style="display:none;"></div>
-            <div class="cam-label">
-              <span id="cam-status"><i class="fas fa-spinner fa-spin"></i> Starting camera...</span>
-            </div>
-          </div>
+          <div class="location-count" id="current-loc-count">0</div>
+        </div>
+
+        <div class="scan-input-group">
+          <input type="text" class="form-input" id="barcode-inp" placeholder="Scan Location (R...) or Label ID" autocomplete="off">
+        </div>
+
+        <div class="btn-grid">
+          <button class="btn btn-secondary" onclick="toggleCamera()">📷 Cam</button>
+          <button class="btn btn-warning" onclick="resetLocation()">📍 Loc</button>
+          <button class="btn btn-danger" onclick="undoLast()">↩ Undo</button>
+        </div>
+
+        <div class="camera-wrapper" id="cam-wrap">
+          <video id="cam-video" autoplay playsinline muted></video>
         </div>
         
-        <!-- RECENT SCANS -->
-        <div class="panel-header bg-success"><i class="fas fa-clock"></i> RECENT 20</div>
-        <div class="recent-section" id="recent-list">
-          <div class="empty-state"><i class="fas fa-inbox"></i><br>No scans yet</div>
+        <div style="margin-top: 15px; display: flex; gap: 5px;">
+           <button class="btn btn-success" style="flex:1" onclick="exportXLSX()">📤 Export</button>
+           <button class="btn btn-danger" style="flex:1" onclick="confirmClear()">🗑 Clear</button>
         </div>
       </div>
-      
-      <div class="right-panel">
-        <!-- EXPORT BAR TOP -->
-        <div class="export-bar-top">
-          <button class="btn btn-success btn-small" onclick="exportCSV()"><i class="fas fa-file-csv"></i> CSV</button>
-          <button class="btn btn-success btn-small" onclick="exportXLSX()"><i class="fas fa-file-excel"></i> Excel</button>
-          <button class="btn btn-secondary btn-small" onclick="exportLocationReport()"><i class="fas fa-chart-bar"></i> Report</button>
-        </div>
-        
-        <!-- FILTER CHIPS -->
-        <div class="filter-bar" id="filter-bar">
-          <span class="filter-chip chip-all selected" data-filter="all"><i class="fas fa-list"></i> All</span>
-          <span class="filter-chip chip-unique" data-filter="unique"><i class="fas fa-check"></i> Unique</span>
-          <span class="filter-chip chip-duplicate" data-filter="duplicate"><i class="fas fa-exclamation-triangle"></i> Dups</span>
-        </div>
-        
-        <!-- SEARCH BAR -->
-        <div class="search-bar">
-          <input type="text" class="search-input" id="scan-search" placeholder="🔍 Search...">
-        </div>
-        
-        <!-- TABLE -->
-        <div class="table-scroll" id="table-scroll-area" onscroll="handleScroll(event)">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Label ID</th>
-                <th>Location</th>
-                <th>Time</th>
-                <th>Edit</th>
-              </tr>
-            </thead>
-            <tbody id="scan-table"></tbody>
-            <tfoot>
-              <tr><td colspan="5" class="scroll-loader" id="scroll-loader">Loading...</td></tr>
-            </tfoot>
-          </table>
-        </div>
-        
-        <!-- EXPORT BAR BOTTOM -->
-        <div class="export-bar-bottom">
-          <button class="btn btn-danger btn-small" onclick="clearAllData()"><i class="fas fa-trash"></i> Clear</button>
-          <button class="btn btn-success btn-small" onclick="exportCSV()"><i class="fas fa-download"></i> CSV</button>
-          <button class="btn btn-success btn-small" onclick="exportXLSX()"><i class="fas fa-download"></i> Excel</button>
-        </div>
+
+      <div class="location-scans-header">
+        <span>LOCATIONS (DRAG/TAP TO SEE LABELS)</span>
+        <span id="loc-summary">0 Locations</span>
+      </div>
+      <div class="location-scans-list" id="location-list">
+        <!-- Draggable/Expandable locations will go here -->
       </div>
     </div>
   </div>
 
   <!-- HISTORY PANE -->
   <div class="pane" id="pane-history">
-    <div class="panel-header bg-primary"><i class="fas fa-history"></i> SCAN HISTORY</div>
-    <div class="search-bar">
-      <input type="text" class="search-input" id="history-search" placeholder="🔍 Search...">
+    <div class="history-controls">
+      <input type="text" class="search-input" id="hist-search" placeholder="Search labels or locations...">
     </div>
     <div class="table-scroll">
       <table>
         <thead>
           <tr>
-            <th>#</th>
             <th>Label ID</th>
             <th>Location</th>
-            <th>Date/Time</th>
+            <th>Time</th>
           </tr>
         </thead>
         <tbody id="history-table"></tbody>
       </table>
     </div>
-    <div class="export-bar-bottom">
-      <button class="btn btn-success btn-small" onclick="exportCSV()"><i class="fas fa-download"></i> CSV</button>
-      <button class="btn btn-success btn-small" onclick="exportXLSX()"><i class="fas fa-download"></i> Excel</button>
+  </div>
+</div>
+
+<!-- BOTTOM TABS -->
+<div class="tabs">
+  <div class="tab active" data-tab="scan"><i>📷</i>Scan</div>
+  <div class="tab" data-tab="history"><i>📜</i>History</div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal" id="edit-modal">
+  <div class="modal-content">
+    <div class="modal-title">Edit Label ID</div>
+    <input type="text" id="edit-input" class="modal-input">
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-primary" style="flex:1" onclick="saveEdit()">Save</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal()">Cancel</button>
     </div>
   </div>
-
-  <!-- LOCATIONS PANE -->
-  <div class="pane" id="pane-locations">
-    <div class="panel-header bg-success"><i class="fas fa-chart-pie"></i> LOCATION STATS</div>
-    <div class="search-bar">
-      <input type="text" class="search-input" id="locations-search" placeholder="🔍 Search location...">
-    </div>
-    <div class="locations-pane" id="locations-list">
-      <div class="empty-state"><i class="fas fa-chart-line"></i><br>No data yet</div>
-    </div>
-    <div class="export-bar-bottom">
-      <button class="btn btn-success btn-small" onclick="exportLocationReport()"><i class="fas fa-download"></i> Report</button>
-    </div>
-  </div>
-
 </div>
 
 <div class="toast" id="toast"></div>
 
-<!-- FIREBASE MODULE -->
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
-  import { getFirestore, collection, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyAKF_gFklQ1hCC_xImc8OwX3QeeNO7OkB8",
-    authDomain: "inp-scan.firebaseapp.com",
-    projectId: "inp-scan",
-    storageBucket: "inp-scan.firebasestorage.app",
-    messagingSenderId: "163715597234",
-    appId: "1:163715597234:web:ce3d9c83fdfe63f4f01aab",
-    measurementId: "G-EJQM76XZPP"
-  };
-
-  let db = null;
-  window.fbConnected = false;
-  window.db = null;
-
-  window.saveToFirebase = async function() {
-    if (!window.fbConnected || !db) return;
-    try {
-      const scansArray = S.scans.map(s => ({
-        sq: s.sq, labelId: s.labelId, location: s.location,
-        timestamp: s.timestamp, timeStr: s.timeStr
-      }));
-      await setDoc(doc(db, 'inp_scan', 'main'), {
-        data: scansArray, lastLocation: S.currentLocation,
-        isLocationMode: S.isLocationMode, updatedAt: serverTimestamp()
-      }, { merge: true });
-      updateSyncStatus('connected');
-    } catch(err) { console.error('Sync error:', err); }
-  };
-
-  function updateSyncStatus(status) {
-    const el = document.getElementById('sync-status');
-    if (status === 'connected') { el.innerHTML = '<i class="fas fa-check-circle"></i> Synced'; el.className = 'sync-status sync-ok'; }
-    else if (status === 'error') { el.innerHTML = '<i class="fas fa-exclamation-circle"></i> Offline'; el.className = 'sync-status sync-error'; }
-    else { el.textContent = 'Local'; el.className = 'sync-status'; }
-  }
-
-  function initFirebase() {
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-      window.fbConnected = true;
-      window.db = db;
-      updateSyncStatus('connected');
-      showToast('Firebase connected!', 'ok');
-      window.saveToFirebase();
-      onSnapshot(collection(db, 'inp_scan'), (snapshot) => {
-        snapshot.docs.forEach(d => {
-          const data = d.data();
-          if (data.data && Array.isArray(data.data)) {
-            const remoteScans = data.data.map(s => ({sq: s.sq, labelId: s.labelId, location: s.location, timestamp: s.timestamp, timeStr: s.timeStr}));
-            if (JSON.stringify(remoteScans) !== JSON.stringify(S.scans)) {
-              S.scans = remoteScans;
-              S.currentLocation = data.lastLocation || null;
-              S.isLocationMode = data.isLocationMode !== undefined ? data.isLocationMode : true;
-              save();
-              updateLocationDisplay();
-              renderTable(true);
-              renderRecent();
-            }
-          }
-        });
-      });
-    } catch(err) { console.error('Firebase error:', err); updateSyncStatus('error'); }
-  }
-
-  window.addEventListener('load', () => setTimeout(initFirebase, 500));
-  window.openFirebaseModal = () => showToast('Firebase already configured', 'info');
-  window.closeFirebaseModal = () => {};
-  window.reloadFirebase = () => initFirebase();
-</script>
-
 <script>
-// =====================================
-// STATE
-// =====================================
+// Firebase Configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyAKF_gFklQ1hCC_xImc8OwX3QeeNO7OkB8",
+  authDomain: "inp-scan.firebaseapp.com",
+  projectId: "inp-scan",
+  storageBucket: "inp-scan.firebasestorage.app",
+  messagingSenderId: "163715597234",
+  appId: "1:163715597234:web:ce3d9c83fdfe63f4f01aab",
+  measurementId: "G-EJQM76XZPP"
+};
+
+// Initialize Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const scansRef = db.ref('scans');
+
+// Application State
 const S = {
-  scans: [], history: [], filter: 'all',
-  camActive: false, camStream: null, camTimer: null,
-  currentLocation: null, isLocationMode: true,
-  virtualScroll: { currentIndex: 0, pageSize: 50 }
+  scans: [],
+  currentLoc: null,
+  camActive: false,
+  camStream: null,
+  camTimer: null,
+  editingIdx: -1,
+  lastTap: 0
 };
 
-function save() {
-  try {
-    localStorage.setItem('inp_scans', JSON.stringify({scans: S.scans, currentLocation: S.currentLocation}));
-    if (window.fbConnected) window.saveToFirebase();
-  } catch(e) { console.error('Save error:', e); }
-}
-
-function load() {
-  try {
-    const data = localStorage.getItem('inp_scans');
-    if (data) {
-      const parsed = JSON.parse(data);
-      S.scans = parsed.scans || [];
-      S.currentLocation = parsed.currentLocation || null;
-    }
-  } catch(e) { console.error('Load error:', e); }
-}
-
-// =====================================
-// INIT
-// =====================================
-window.onload = function() {
-  load();
-  updateLocationDisplay();
-  renderKPIs();
-  renderTable(true);
-  renderRecent();
+// Initialize
+window.onload = () => {
+  // Sync with Firebase
+  scansRef.on('value', (snapshot) => {
+    const data = snapshot.val();
+    S.scans = data ? Object.values(data) : [];
+    // Sort by timestamp
+    S.scans.sort((a, b) => b.timestamp - a.timestamp);
+    renderAll();
+  });
+  
   document.getElementById('barcode-inp').focus();
-};
+  
+  // Tab switching
+  document.querySelectorAll('.tab').forEach(t => {
+    t.onclick = () => {
+      document.querySelectorAll('.tab, .pane').forEach(el => el.classList.remove('active'));
+      t.classList.add('active');
+      document.getElementById('pane-' + t.dataset.tab).classList.add('active');
+      if(t.dataset.tab === 'scan') document.getElementById('barcode-inp').focus();
+    };
+  });
 
-// =====================================
-// LOCATION
-// =====================================
-function getLocationScanCount(location) {
-  return S.scans.filter(s => s.location === location).length;
-}
-
-function updateLocationDisplay() {
-  const display = document.getElementById('location-display');
-  const valueEl = document.getElementById('current-loc-value');
-  const countEl = document.getElementById('loc-scanned-count');
-  
-  if (S.currentLocation) {
-    display.style.display = 'flex';
-    valueEl.textContent = S.currentLocation;
-    countEl.textContent = getLocationScanCount(S.currentLocation);
-  } else {
-    display.style.display = 'none';
-  }
-  updateModeIndicator();
-}
-
-function updateModeIndicator() {
-  const indicator = document.getElementById('mode-indicator');
-  const inputLabel = document.getElementById('input-label');
-  const modeDesc = document.getElementById('mode-desc');
-  
-  if (S.isLocationMode) {
-    indicator.innerHTML = '<i class="fas fa-map-marker-alt"></i> SET LOCATION';
-    indicator.className = 'mode-indicator mode-location';
-    inputLabel.textContent = 'SCAN LOCATION';
-    modeDesc.innerHTML = '<i class="fas fa-info-circle"></i> First scan location (starts with R/)';
-  } else {
-    indicator.innerHTML = '<i class="fas fa-barcode"></i> LABEL SCAN';
-    indicator.className = 'mode-indicator mode-label';
-    inputLabel.textContent = 'SCAN LABEL';
-    modeDesc.textContent = 'Scanning for: ' + (S.currentLocation || 'NO LOCATION');
-  }
-}
-
-function changeLocation() {
-  S.isLocationMode = true;
-  document.getElementById('barcode-inp').value = '';
-  document.getElementById('barcode-inp').focus();
-  updateModeIndicator();
-  showToast('Location Mode', 'warn');
-}
-
-// =====================================
-// SCAN LOGIC
-// =====================================
-function submitScan() {
-  const rawValue = document.getElementById('barcode-inp').value.trim();
-  if (!rawValue) { showToast('Enter value', 'warn'); return; }
-  
-  const upperVal = rawValue.toUpperCase();
-  
-  if (upperVal.startsWith('R')) {
-    S.currentLocation = upperVal;
-    S.isLocationMode = false;
-    S.history.push(JSON.stringify({scans: S.scans, currentLocation: S.currentLocation}));
-    if (S.history.length > 50) S.history.shift();
-    save();
-    updateLocationDisplay();
-    showToast('✅ ' + upperVal, 'ok');
-    document.getElementById('barcode-inp').value = '';
-    document.getElementById('barcode-inp').focus();
-    renderKPIs();
-    renderTable(false);
-    renderRecent();
-    return;
-  }
-  
-  if (!S.currentLocation) {
-    showToast('⚠️ Set location first!', 'warn');
-    return;
-  }
-  
-  S.history.push(JSON.stringify({scans: S.scans, currentLocation: S.currentLocation}));
-  if (S.history.length > 50) S.history.shift();
-  
-  const scan = {
-    sq: S.scans.length + 1,
-    labelId: upperVal,
-    location: S.currentLocation,
-    timestamp: new Date().toISOString(),
-    timeStr: new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
+  // Input handling
+  document.getElementById('barcode-inp').onkeydown = (e) => {
+    if (e.key === 'Enter') processInput(e.target.value);
   };
+};
+
+function processInput(val) {
+  val = val.trim();
+  if (!val) return;
   
-  S.scans.push(scan);
-  save();
-  showToast('✅ ' + upperVal, 'ok');
   document.getElementById('barcode-inp').value = '';
-  document.getElementById('barcode-inp').focus();
-  updateLocationDisplay();
-  renderKPIs();
-  renderTable(false);
-  renderRecent();
+
+  // If starts with R or r, it's a location
+  if (val.toLowerCase().startsWith('r')) {
+    S.currentLoc = val.toUpperCase();
+    showToast(`Location set: ${S.currentLoc}`, 'ok');
+    renderAll();
+  } else {
+    // It's a label ID
+    if (!S.currentLoc) {
+      showToast('SET LOCATION FIRST!', 'err');
+      return;
+    }
+    
+    saveScan(val, S.currentLoc);
+  }
+}
+
+function saveScan(labelId, loc) {
+  const isDupe = S.scans.some(s => s.labelId === labelId);
+  const newScan = {
+    id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+    labelId: labelId,
+    location: loc,
+    timestamp: Date.now(),
+    timeStr: new Date().toLocaleString()
+  };
+
+  // Push to Firebase
+  scansRef.child(newScan.id).set(newScan);
+  
+  if (isDupe) {
+    showToast(`DUPLICATE: ${labelId}`, 'warn');
+  } else {
+    showToast(`Scanned: ${labelId}`, 'ok');
+  }
 }
 
 function undoLast() {
-  if (S.history.length === 0) { showToast('Nothing to undo', 'warn'); return; }
-  const restored = JSON.parse(S.history.pop());
-  S.scans = restored.scans;
-  S.currentLocation = restored.currentLocation;
-  save();
-  showToast('Undone', 'warn');
-  updateLocationDisplay();
-  renderKPIs();
-  renderTable(false);
-  renderRecent();
-}
-
-function clearAllData() {
-  if (!confirm('Clear ALL local scans? (Cloud data preserved)')) return;
-  S.scans = [];
-  S.history = [];
-  S.currentLocation = null;
-  S.isLocationMode = true;
-  S.virtualScroll.currentIndex = 0;
-  save();
-  showToast('Cleared', 'warn');
-  updateLocationDisplay();
-  renderKPIs();
-  renderTable(true);
-  renderRecent();
-}
-
-function editLabelId(sq) {
-  const row = document.querySelector(`tr[data-sq="${sq}"] td:nth-child(2)`);
-  const original = row.textContent;
-  row.innerHTML = `<input type="text" class="form-input" value="${original}" 
-                    style="padding:6px 10px;font-size:12px" onblur="finalizeEdit(${sq}, this)" 
-                    onkeydown="if(event.key==='Enter')this.blur()">`;
-  row.querySelector('input').focus();
-  row.querySelector('input').select();
-}
-
-function finalizeEdit(sq, input) {
-  const newVal = input.value.trim().toUpperCase();
-  const scan = S.scans.find(s => s.sq === sq);
-  if (newVal && scan && newVal !== scan.labelId) {
-    scan.labelId = newVal;
-    save();
-    renderTable(false);
-    showToast('Updated', 'ok');
-  } else {
-    renderTable(false);
+  if (S.scans.length === 0) return;
+  const last = S.scans[0]; // Since we sorted descending
+  if (confirm(`Undo scan: ${last.labelId}?`)) {
+    // Find the key in Firebase and remove it
+    scansRef.orderByChild('id').equalTo(last.id).once('value', snapshot => {
+      snapshot.forEach(child => child.ref.remove());
+    });
+    showToast('Undo successful', 'ok');
   }
 }
 
-// =====================================
-// CAMERA - FIXED VERSION
-// =====================================
-async function toggleCamera() {
-  const video = document.getElementById('cam-video');
-  const canvas = document.getElementById('cam-canvas');
-  const ctx = canvas.getContext('2d');
-  const statusEl = document.getElementById('cam-status');
-  const overlay = document.getElementById('cam-overlay');
-  const wrapper = document.getElementById('cam-wrap');
+function resetLocation() {
+  S.currentLoc = null;
+  document.getElementById('barcode-inp').classList.add('loc-mode');
+  document.getElementById('barcode-inp').placeholder = "SCAN LOCATION (R...)";
+  showToast('Scan new location', 'warn');
+  renderAll();
+}
+
+function renderAll() {
+  renderKPIs();
+  renderLocationList();
+  renderHistory();
   
-  if (S.camActive) { stopCamera(); return; }
+  // Update UI state
+  const inp = document.getElementById('barcode-inp');
+  const locVal = document.getElementById('current-loc');
+  const locCount = document.getElementById('current-loc-count');
   
-  statusEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Requesting camera...';
-  overlay.style.display = 'none';
-  wrapper.style.display = 'block';
+  if (S.currentLoc) {
+    locVal.textContent = S.currentLoc;
+    inp.classList.remove('loc-mode');
+    inp.placeholder = "SCAN LABEL ID";
+    const count = S.scans.filter(s => s.location === S.currentLoc).length;
+    locCount.textContent = count;
+  } else {
+    locVal.textContent = "NOT SET";
+    locCount.textContent = "0";
+    inp.classList.add('loc-mode');
+  }
+}
+
+function renderKPIs() {
+  const total = S.scans.length;
+  const labelCounts = {};
+  S.scans.forEach(s => labelCounts[s.labelId] = (labelCounts[s.labelId] || 0) + 1);
+  const dupes = Object.values(labelCounts).filter(v => v > 1).length;
+  const locs = new Set(S.scans.map(s => s.location)).size;
   
+  document.getElementById('k-total').textContent = total;
+  document.getElementById('k-dupes').textContent = dupes;
+  document.getElementById('k-locs').textContent = locs;
+}
+
+function renderLocationList() {
+  const container = document.getElementById('location-list');
+  const groups = {};
+  
+  S.scans.forEach(s => {
+    if (!groups[s.location]) groups[s.location] = [];
+    groups[s.location].push(s);
+  });
+  
+  const sortedLocs = Object.keys(groups).sort();
+  document.getElementById('loc-summary').textContent = `${sortedLocs.length} Locations`;
+  
+  if (sortedLocs.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:40px; color:#999">No scans yet</div>';
+    return;
+  }
+
+  const labelCounts = {};
+  S.scans.forEach(s => labelCounts[s.labelId] = (labelCounts[s.labelId] || 0) + 1);
+
+  container.innerHTML = sortedLocs.map(loc => {
+    const items = groups[loc];
+    return `
+      <div class="loc-item">
+        <div class="loc-item-header" onclick="toggleLoc(this)">
+          <span class="loc-item-name">${loc}</span>
+          <span class="loc-item-qty">${items.length} items</span>
+        </div>
+        <div class="loc-details">
+          ${items.map(s => `
+            <span class="label-pill ${labelCounts[s.labelId] > 1 ? 'duplicate' : ''}" 
+                  onclick="handleLabelTap(event, '${s.id}', '${s.labelId}')">
+              ${s.labelId}
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleLoc(el) {
+  const details = el.nextElementSibling;
+  details.classList.toggle('open');
+}
+
+function handleLabelTap(e, id, currentVal) {
+  const now = Date.now();
+  if (now - S.lastTap < 300) {
+    // Double tap detected
+    openEdit(id, currentVal);
+  }
+  S.lastTap = now;
+}
+
+function openEdit(id, val) {
+  S.editingId = id;
+  document.getElementById('edit-input').value = val;
+  document.getElementById('edit-modal').style.display = 'flex';
+  setTimeout(() => document.getElementById('edit-input').focus(), 100);
+}
+
+function saveEdit() {
+  const newVal = document.getElementById('edit-input').value.trim();
+  if (newVal) {
+    scansRef.child(S.editingId).update({ labelId: newVal });
+    showToast('Updated', 'ok');
+    closeModal();
+  }
+}
+
+function closeModal() {
+  document.getElementById('edit-modal').style.display = 'none';
+}
+
+function renderHistory() {
+  const tbody = document.getElementById('history-table');
+  const q = document.getElementById('hist-search').value.toLowerCase();
+  
+  const filtered = S.scans.filter(s => 
+    s.labelId.toLowerCase().includes(q) || 
+    s.location.toLowerCase().includes(q)
+  );
+  
+  const labelCounts = {};
+  S.scans.forEach(s => labelCounts[s.labelId] = (labelCounts[s.labelId] || 0) + 1);
+
+  tbody.innerHTML = filtered.map(s => `
+    <tr class="${labelCounts[s.labelId] > 1 ? 'tr-duplicate' : ''}">
+      <td><b>${s.labelId}</b></td>
+      <td>${s.location}</td>
+      <td style="font-size:10px; color:#666">${s.timeStr.split(',')[1] || s.timeStr}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('hist-search').oninput = renderHistory;
+
+function confirmClear() {
+  if (confirm("Are you sure you want to clear ALL scan data? This cannot be undone.")) {
+    scansRef.remove();
+    showToast('All data cleared', 'err');
+  }
+}
+
+function exportXLSX() {
+  if (S.scans.length === 0) { showToast('No data to export', 'warn'); return; }
+  
+  const data = S.scans.map(s => ({
+    'Label ID': s.labelId,
+    'Location': s.location,
+    'Timestamp': s.timeStr
+  }));
+  
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Scans");
+  XLSX.writeFile(wb, `INP_SCAN_EXPORT_${new Date().getTime()}.xlsx`);
+  showToast('Exported to Excel', 'ok');
+}
+
+// Camera Logic
+function toggleCamera() {
+  if (S.camActive) stopCamera();
+  else startCamera();
+}
+
+async function startCamera() {
   try {
-    // Try multiple camera constraints for better compatibility
-    const constraints = [
-      { video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
-      { video: { facingMode: 'environment' } },
-      { video: true }
-    ];
-    
-    let stream = null;
-    for (const constraint of constraints) {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia(constraint);
-        break;
-      } catch(e) { continue; }
-    }
-    
-    if (!stream) throw new Error('Could not access camera');
-    
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const video = document.getElementById('cam-video');
+    video.srcObject = stream;
     S.camStream = stream;
     S.camActive = true;
+    document.getElementById('cam-wrap').style.display = 'block';
     
-    video.srcObject = stream;
-    statusEl.innerHTML = '<i class="fas fa-bullseye"></i> Ready - Point at barcode';
-    overlay.style.display = 'block';
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
     
-    video.onloadedmetadata = function() {
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-    };
-    
-    // More aggressive scan interval (every 100ms for faster detection)
     S.camTimer = setInterval(() => {
-      if (!S.camActive || video.readyState !== video.HAVE_ENOUGH_DATA) return;
-      
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      
-      // FIX: Ensure jsQR is available
-      if (typeof jsQR === 'undefined') {
-        statusEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Library loading...';
-        return;
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imgData.data, canvas.width, canvas.height);
+        if (code) {
+          processInput(code.data);
+          stopCamera();
+        }
       }
-      
-      const code = jsQR(imageData.data, canvas.width, canvas.height, {
-        inversionAttempts: 'dontInvert'
-      });
-      
-      if (code) {
-        // Draw detection box
-        ctx.strokeStyle = '#00FF00';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(code.location.topLeftCorner.x, code.location.topLeftCorner.y,
-                       code.location.bottomRightCorner.x - code.location.topLeftCorner.x,
-                       code.location.bottomRightCorner.y - code.location.topLeftCorner.y);
-        
-        // Detected!
-        document.getElementById('barcode-inp').value = code.data;
-        stopCamera();
-        showToast('📷 Barcode: ' + code.data, 'ok');
-        document.getElementById('barcode-inp').focus();
-        
-        // Auto-submit after 2 seconds if location is set
-        setTimeout(() => {
-          if (!S.isLocationMode && S.currentLocation && document.getElementById('barcode-inp').value) {
-            submitScan();
-          }
-        }, 2000);
-      }
-    }, 100); // Faster scanning (was 300ms)
-    
-  } catch(err) {
-    console.error('Camera error:', err);
-    statusEl.innerHTML = '<i class="fas fa-times-circle"></i> Camera error: ' + err.message;
-    showToast('Camera denied - Check permissions', 'err');
-    setTimeout(() => {
-      if (S.camActive) stopCamera();
-    }, 2000);
+    }, 250);
+  } catch (err) {
+    showToast("Camera error", "err");
   }
 }
 
 function stopCamera() {
   if (S.camStream) {
-    S.camStream.getTracks().forEach(track => track.stop());
+    S.camStream.getTracks().forEach(t => t.stop());
     S.camStream = null;
   }
   clearInterval(S.camTimer);
   S.camActive = false;
   document.getElementById('cam-wrap').style.display = 'none';
-  document.getElementById('cam-status').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Ready';
-  document.getElementById('cam-overlay').style.display = 'none';
 }
 
-// =====================================
-// DUPLICATES
-// =====================================
-function getDuplicateLabels() {
-  const counts = {};
-  S.scans.forEach(s => { counts[s.labelId] = (counts[s.labelId] || 0) + 1; });
-  return Object.keys(counts).filter(k => counts[k] > 1);
-}
-
-function isDuplicate(labelId) {
-  return getDuplicateLabels().includes(labelId);
-}
-
-// =====================================
-// RENDERING
-// =====================================
-function renderKPIs() {
-  const total = S.scans.length;
-  const uniqueLabels = new Set(S.scans.map(s => s.labelId)).size;
-  const duplicates = S.scans.filter(s => isDuplicate(s.labelId)).length;
-  
-  document.getElementById('k-total').textContent = total;
-  document.getElementById('k-unique').textContent = uniqueLabels;
-  document.getElementById('k-dupes').textContent = duplicates;
-  
-  const uniqueCount = S.scans.filter(s => !isDuplicate(s.labelId)).length;
-  document.querySelector('[data-filter="all"]').innerHTML = `<i class="fas fa-list"></i> All (${total})`;
-  document.querySelector('[data-filter="unique"]').innerHTML = `<i class="fas fa-check"></i> Unique (${uniqueCount})`;
-  document.querySelector('[data-filter="duplicate"]').innerHTML = `<i class="fas fa-exclamation-triangle"></i> Dups (${duplicates})`;
-}
-
-function renderTable(fullUpdate = false) {
-  const tbody = document.getElementById('scan-table');
-  const filterBar = document.getElementById('filter-bar');
-  const searchInput = document.getElementById('scan-search');
-  const scrollArea = document.getElementById('table-scroll-area');
-  
-  searchInput.oninput = debounce(renderTable, 150);
-  const searchQ = searchInput.value.toLowerCase();
-  
-  filterBar.querySelectorAll('.filter-chip').forEach(chip => {
-    chip.onclick = () => {
-      filterBar.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('selected'));
-      chip.classList.add('selected');
-      S.filter = chip.dataset.filter;
-      S.virtualScroll.currentIndex = 0;
-      renderTable(true);
-    };
-  });
-  
-  let filtered = S.scans.slice().reverse();
-  if (S.filter === 'unique') filtered = filtered.filter(s => !isDuplicate(s.labelId));
-  if (S.filter === 'duplicate') filtered = filtered.filter(s => isDuplicate(s.labelId));
-  if (searchQ) {
-    filtered = filtered.filter(s => 
-      s.labelId.toLowerCase().includes(searchQ) ||
-      s.location.toLowerCase().includes(searchQ)
-    );
-  }
-  
-  const dupes = getDuplicateLabels();
-  const maxVisible = Math.min(S.virtualScroll.pageSize, filtered.length - S.virtualScroll.currentIndex);
-  
-  if (fullUpdate) {
-    S.virtualScroll.currentIndex = 0;
-    tbody.innerHTML = '';
-  }
-  
-  if (maxVisible <= 0 && fullUpdate) {
-    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No results</td></tr>';
-    return;
-  }
-  
-  const fragment = document.createDocumentFragment();
-  for (let i = 0; i < maxVisible; i++) {
-    const s = filtered[S.virtualScroll.currentIndex + i];
-    if (!s) continue;
-    
-    const tr = document.createElement('tr');
-    tr.setAttribute('data-sq', s.sq);
-    tr.innerHTML = `
-      <td>${s.sq}</td>
-      <td class="${isDuplicate(s.labelId) ? 'duplicate-highlight' : ''}">${s.labelId}</td>
-      <td>${s.location}</td>
-      <td style="color:#888">${s.timeStr}</td>
-      <td><button class="btn btn-secondary btn-small" onclick="editLabelId(${s.sq})"><i class="fas fa-pen"></i></button></td>
-    `;
-    fragment.appendChild(tr);
-  }
-  tbody.appendChild(fragment);
-  
-  S.virtualScroll.currentIndex += maxVisible;
-  document.getElementById('scroll-loader').classList.toggle('show', S.virtualScroll.currentIndex < filtered.length);
-}
-
-function handleScroll(event) {
-  const area = event.target;
-  if (area.scrollTop + area.clientHeight >= area.scrollHeight - 100) {
-    const loader = document.getElementById('scroll-loader');
-    if (loader.classList.contains('show')) renderTable(false);
-  }
-}
-
-function debounce(func, wait) {
-  let timeout;
-  return function(...args) {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func.apply(this, args), wait);
-  };
-}
-
-function renderRecent() {
-  const el = document.getElementById('recent-list');
-  const recent = S.scans.slice(-20).reverse();
-  const dupes = getDuplicateLabels();
-  
-  if (!recent.length) {
-    el.innerHTML = '<div class="empty-state"><i class="fas fa-inbox"></i><br>No scans</div>';
-    return;
-  }
-  
-  el.innerHTML = recent.map(s => {
-    const isDupe = dupes.includes(s.labelId);
-    return `<div class="scan-item ${isDupe ? 'duplicate' : 'complete'}">
-      <div class="scan-top"><span>${s.labelId}${isDupe ? ' ⚠️ DUP' : ''}</span><span>${s.timeStr}</span></div>
-      <div class="scan-sub">→ ${s.location}</div>
-    </div>`;
-  }).join('');
-}
-
-function renderLocations() {
-  const el = document.getElementById('locations-list');
-  const searchQ = document.getElementById('locations-search').value.toLowerCase();
-  
-  const grouped = {};
-  S.scans.forEach(s => { if (!grouped[s.location]) grouped[s.location] = 0; grouped[s.location]++; });
-  
-  let sorted = Object.entries(grouped).sort((a,b) => b[1] - a[1]);
-  if (searchQ) sorted = sorted.filter(([loc]) => loc.toLowerCase().includes(searchQ));
-  
-  if (!sorted.length) {
-    el.innerHTML = '<div class="empty-state">No data</div>';
-    return;
-  }
-  
-  el.innerHTML = sorted.map(([loc, count]) => {
-    const pct = S.scans.length ? Math.round((count / S.scans.length) * 100) : 0;
-    return `<div class="loc-card">
-      <div class="loc-header"><span class="loc-name">${loc}</span><span class="loc-count">${count}</span></div>
-      <div class="loc-bar"><div class="loc-fill" style="width:${pct}%"></div></div>
-    </div>`;
-  }).join('');
-}
-
-document.getElementById('locations-search').oninput = debounce(renderLocations, 150);
-
-// =====================================
-// EXPORT
-// =====================================
-function getDateFilename() {
-  const d = new Date();
-  return `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-}
-
-function exportCSV() {
-  if (!S.scans.length) { showToast('No data', 'warn'); return; }
-  const csv = [['Label ID', 'Location'], ...S.scans.map(s => [s.labelId, s.location])]
-    .map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
-  downloadFile(`INP_SCAN_${getDateFilename()}.csv`, csv, 'text/csv');
-  showToast('Exported CSV', 'ok');
-}
-
-function exportXLSX() {
-  if (!S.scans.length) { showToast('No data', 'warn'); return; }
-  const ws = XLSX.utils.json_to_sheet(S.scans.map(s => ({'Label ID': s.labelId, 'Location': s.location})));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Scan Data');
-  XLSX.writeFile(wb, `INP_SCAN_${getDateFilename()}.xlsx`);
-  showToast('Exported Excel', 'ok');
-}
-
-function exportLocationReport() {
-  const grouped = {};
-  S.scans.forEach(s => { if (!grouped[s.location]) grouped[s.location] = 0; grouped[s.location]++; });
-  const rows = Object.entries(grouped).map(([loc,count]) => [loc,count]).sort((a,b) => b[1] - a[1]);
-  const total = S.scans.length;
-  const csv = [['Location','Count','%'], ...rows.map(r => [...r, (r[1]/total*100).toFixed(1)+'%'])]
-    .map(r => r.map(c => `"${c}"`).join(',')).join('\n');
-  downloadFile(`INP_LOCATIONS_${getDateFilename()}.csv`, csv, 'text/csv');
-  showToast('Report exported', 'ok');
-}
-
-function downloadFile(name, content, mime) {
-  const blob = new Blob([content], {type:mime});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = name; a.click();
-  URL.revokeObjectURL(url);
-}
-
-// =====================================
-// TOAST & TABS
-// =====================================
-function showToast(msg, type='ok') {
+function showToast(msg, type) {
   const t = document.getElementById('toast');
+  t.textContent = msg;
   t.className = `toast show toast-${type}`;
-  t.innerHTML = msg;
-  setTimeout(() => t.className = 'toast', 2500);
+  setTimeout(() => t.classList.remove('show'), 3000);
 }
-
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById('pane-' + tab.dataset.tab).classList.add('active');
-    if (tab.dataset.tab === 'history') renderHistory();
-    if (tab.dataset.tab === 'locations') renderLocations();
-  });
-});
-
-function renderHistory() {
-  const tbody = document.getElementById('history-table');
-  const search = document.getElementById('history-search');
-  search.oninput = renderHistory;
-  
-  const q = search.value.toLowerCase();
-  let filtered = S.scans.slice().reverse();
-  if (q) {
-    filtered = filtered.filter(s => s.labelId.toLowerCase().includes(q) || s.location.toLowerCase().includes(q));
-  }
-  
-  if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No records</td></tr>';
-    return;
-  }
-  
-  tbody.innerHTML = filtered.map(s => `
-    <tr><td>${s.sq}</td><td>${s.labelId}</td><td>${s.location}</td><td style="color:#666">${s.timeStr}</td></tr>
-  `).join('');
-}
-
-document.getElementById('barcode-inp').addEventListener('keydown', e => {
-  if (e.key === 'Enter') submitScan();
-});
-
-document.addEventListener('keydown', e => {
-  if (e.ctrlKey && e.key === 'z') { e.preventDefault(); undoLast(); }
-  if (e.key === 'Escape') stopCamera();
-});
 </script>
 </body>
 </html>

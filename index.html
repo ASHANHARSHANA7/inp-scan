@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>INP SCAN PRO</title>
+<title>INP SCAN PRO V3</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 <!-- Firebase SDKs -->
@@ -41,20 +41,23 @@ body{font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, 
 .pane.active{display:flex}
 
 /* SCAN PANE */
-.scan-container{display:flex;flex:1;overflow:hidden; flex-direction: column;}
-.input-panel{padding:12px; background:#fff; border-bottom:1px solid var(--border); flex-shrink: 0;}
+.scan-container{display:flex;flex:1;overflow:hidden; flex-direction: row;}
+.left-panel{width:400px; display: flex; flex-direction: column; background:#fff; border-right:1px solid var(--border); flex-shrink: 0;}
+.right-panel{flex:1; background:#f9f9f9; display: flex; flex-direction: column; overflow: hidden;}
+
+/* INPUT SECTION */
+.input-section { padding: 12px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
 .location-status { display: flex; align-items: center; justify-content: space-between; background: var(--light-blue); padding: 10px 15px; border-radius: 8px; margin-bottom: 12px; border: 1px solid var(--primary); }
 .location-info { display: flex; flex-direction: column; }
 .location-info .label { font-size: 10px; font-weight: 700; color: var(--primary); }
 .location-info .value { font-size: 18px; font-weight: 800; color: var(--dark-blue); }
 .location-count { background: var(--primary); color: white; padding: 4px 10px; border-radius: 20px; font-weight: 700; font-size: 14px; }
 
-.scan-input-group { position: relative; }
-.form-input{width:100%;padding:14px 12px;font-size:16px;border:2px solid var(--border);border-radius:8px;outline:none; transition: 0.2s;}
+.form-input{width:100%;padding:14px 12px;font-size:16px;border:2px solid var(--border);border-radius:8px;outline:none; transition: 0.2s; margin-bottom: 10px;}
 .form-input:focus{border-color:var(--primary); background: #fff;}
 .form-input.loc-mode { border-color: var(--orange); background: #fff9f0; }
 
-.btn-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+.btn-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
 .btn{padding:12px;font-size:13px;font-weight:700;border-radius:8px;cursor:pointer;border:none;display:flex;align-items:center;justify-content:center;gap:6px; transition: opacity 0.1s;}
 .btn:active { opacity: 0.7; }
 .btn-primary{background:var(--primary);color:#fff}
@@ -64,23 +67,31 @@ body{font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, 
 .btn-warning{background:var(--orange);color:#fff}
 
 /* CAMERA */
-.camera-wrapper{margin-top: 10px; border-radius:8px;overflow:hidden;background:#000;display:none;position:relative; height: 180px;}
+.camera-wrapper{margin-bottom: 10px; border-radius:8px;overflow:hidden;background:#000;display:none;position:relative; height: 180px; flex-shrink: 0;}
 .camera-wrapper video{width:100%; height: 100%; object-fit:cover}
 
-/* LOCATION LIST (DRAGGABLE AREA) */
-.location-scans-header { padding: 8px 12px; background: #eee; font-weight: 700; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
-.location-scans-list { flex: 1; overflow-y: auto; padding: 10px; background: #f9f9f9; }
+/* LOCATION LIST (LEFT SIDE - RED BOX AREA) */
+.location-scans-header { padding: 8px 12px; background: var(--dark-blue); color: white; font-weight: 700; font-size: 11px; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase; letter-spacing: 0.5px; }
+.location-scans-list { flex: 1; overflow-y: auto; padding: 10px; background: #fff; }
 
-/* DRAGGABLE LIST STYLES */
-.loc-item { background: white; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-.loc-item-header { padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
-.loc-item-header:active { background: #f0f0f0; }
-.loc-item-name { font-weight: 700; font-size: 15px; color: var(--dark-blue); }
-.loc-item-qty { font-weight: 700; color: var(--primary); }
-.loc-details { display: none; padding: 0 10px 10px 10px; background: #fff; border-top: 1px dashed #eee; }
-.loc-details.open { display: block; }
-.label-pill { display: inline-block; padding: 4px 10px; background: #f0f0f0; border-radius: 4px; margin: 4px; font-size: 12px; font-weight: 600; border: 1px solid #ddd; }
+/* ACCORDION STYLES */
+.loc-item { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px; overflow: hidden; }
+.loc-item-header { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; background: #f8f9fa; border-bottom: 1px solid transparent; user-select: none; }
+.loc-item.open .loc-item-header { background: var(--light-blue); border-bottom-color: var(--border); }
+.loc-item-name { font-weight: 700; font-size: 14px; color: var(--dark-blue); }
+.loc-item-qty { font-weight: 700; color: var(--primary); font-size: 12px; }
+.loc-details { display: none; padding: 4px; background: #fff; max-height: 400px; overflow-y: auto; }
+.loc-item.open .loc-details { display: block; }
+
+/* VERTICAL STACKING FOR LABELS */
+.label-row { display: flex; flex-direction: column; gap: 4px; padding: 4px; }
+.label-pill { display: block; padding: 10px 15px; background: #f8fafc; border-radius: 6px; font-size: 14px; font-weight: 600; border: 1px solid #e2e8f0; color: #334155; position: relative; cursor: pointer; user-select: none; }
+.label-pill:active { background: #f1f5f9; }
 .label-pill.duplicate { background: var(--red-light); color: var(--red-dark); border-color: var(--red); }
+.label-pill .time-tag { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 10px; color: #94a3b8; font-weight: 400; }
+
+/* RIGHT PANEL PLACEHOLDER */
+.right-panel-info { padding: 40px; text-align: center; color: #999; }
 
 /* HISTORY TABLE */
 .history-controls { padding: 10px; background: #fff; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
@@ -101,19 +112,20 @@ td { padding: 10px 8px; border-bottom: 1px solid #eee; }
 /* EDIT MODAL */
 .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; }
 .modal-content { background: white; padding: 20px; border-radius: 12px; width: 90%; max-width: 400px; }
-.modal-title { font-weight: 700; margin-bottom: 15px; font-size: 18px; }
-.modal-input { width: 100%; padding: 12px; border: 2px solid var(--primary); border-radius: 8px; font-size: 18px; margin-bottom: 15px; }
+.modal-title { font-weight: 700; margin-bottom: 15px; font-size: 18px; color: var(--dark-blue); }
+.modal-input { width: 100%; padding: 12px; border: 2px solid var(--primary); border-radius: 8px; font-size: 18px; margin-bottom: 15px; outline: none; }
 
-@media(min-width: 769px) {
-    .scan-container { flex-direction: row; }
-    .input-panel { width: 400px; border-right: 1px solid var(--border); border-bottom: none; }
+@media(max-width: 768px) {
+    .scan-container { flex-direction: column; }
+    .left-panel { width: 100%; height: 100%; }
+    .right-panel { display: none; }
 }
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <h1>📦 INP SCAN PRO</h1>
+  <h1>📦 INP SCAN PRO V3</h1>
   <div class="kpi-bar">
     <div class="kpi"><div class="v" id="k-total">0</div><div class="l">Total</div></div>
     <div class="kpi"><div class="v" id="k-dupes">0</div><div class="l">Dupes</div></div>
@@ -125,41 +137,50 @@ td { padding: 10px 8px; border-bottom: 1px solid #eee; }
   <!-- SCAN PANE -->
   <div class="pane active" id="pane-scan">
     <div class="scan-container">
-      <div class="input-panel">
-        <div id="loc-display" class="location-status">
-          <div class="location-info">
-            <span class="label">CURRENT LOCATION</span>
-            <span class="value" id="current-loc">NOT SET</span>
+      <div class="left-panel">
+        <div class="input-section">
+          <div id="loc-display" class="location-status">
+            <div class="location-info">
+              <span class="label">CURRENT LOCATION</span>
+              <span class="value" id="current-loc">NOT SET</span>
+            </div>
+            <div class="location-count" id="current-loc-count">0</div>
           </div>
-          <div class="location-count" id="current-loc-count">0</div>
-        </div>
 
-        <div class="scan-input-group">
           <input type="text" class="form-input" id="barcode-inp" placeholder="Scan Location (R...) or Label ID" autocomplete="off">
+
+          <div class="btn-grid">
+            <button class="btn btn-secondary" onclick="toggleCamera()">📷 Cam</button>
+            <button class="btn btn-warning" onclick="resetLocation()">📍 Loc</button>
+            <button class="btn btn-danger" onclick="undoLast()">↩ Undo</button>
+          </div>
+          
+          <div style="display: flex; gap: 8px;">
+             <button class="btn btn-success" style="flex:1" onclick="exportXLSX()">📤 Export</button>
+             <button class="btn btn-danger" style="flex:1" onclick="confirmClear()">🗑 Clear</button>
+          </div>
+
+          <div class="camera-wrapper" id="cam-wrap">
+            <video id="cam-video" autoplay playsinline muted></video>
+          </div>
         </div>
 
-        <div class="btn-grid">
-          <button class="btn btn-secondary" onclick="toggleCamera()">📷 Cam</button>
-          <button class="btn btn-warning" onclick="resetLocation()">📍 Loc</button>
-          <button class="btn btn-danger" onclick="undoLast()">↩ Undo</button>
+        <div class="location-scans-header">
+          <span>SCAN HISTORY (DBL TAP TO EDIT)</span>
+          <span id="loc-summary">0 Locs</span>
         </div>
-
-        <div class="camera-wrapper" id="cam-wrap">
-          <video id="cam-video" autoplay playsinline muted></video>
-        </div>
-        
-        <div style="margin-top: 15px; display: flex; gap: 5px;">
-           <button class="btn btn-success" style="flex:1" onclick="exportXLSX()">📤 Export</button>
-           <button class="btn btn-danger" style="flex:1" onclick="confirmClear()">🗑 Clear</button>
+        <div class="location-scans-list" id="location-list">
+          <!-- Accordion locations will go here -->
         </div>
       </div>
 
-      <div class="location-scans-header">
-        <span>LOCATIONS (DRAG/TAP TO SEE LABELS)</span>
-        <span id="loc-summary">0 Locations</span>
-      </div>
-      <div class="location-scans-list" id="location-list">
-        <!-- Draggable/Expandable locations will go here -->
+      <div class="right-panel">
+        <div class="right-panel-info">
+          <h2 style="color: var(--dark-blue); margin-bottom: 10px;">SCAN OVERVIEW</h2>
+          <p>Double-tap any Location or Label ID to edit.</p>
+          <p>Label IDs are now stacked vertically for better reading.</p>
+          <p>Export now includes Date and Time for each scan.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -175,7 +196,7 @@ td { padding: 10px 8px; border-bottom: 1px solid #eee; }
           <tr>
             <th>Label ID</th>
             <th>Location</th>
-            <th>Time</th>
+            <th>Date/Time</th>
           </tr>
         </thead>
         <tbody id="history-table"></tbody>
@@ -193,7 +214,7 @@ td { padding: 10px 8px; border-bottom: 1px solid #eee; }
 <!-- EDIT MODAL -->
 <div class="modal" id="edit-modal">
   <div class="modal-content">
-    <div class="modal-title">Edit Label ID</div>
+    <div class="modal-title" id="modal-title">Edit Entry</div>
     <input type="text" id="edit-input" class="modal-input">
     <div style="display: flex; gap: 10px;">
       <button class="btn btn-primary" style="flex:1" onclick="saveEdit()">Save</button>
@@ -228,24 +249,24 @@ const S = {
   camActive: false,
   camStream: null,
   camTimer: null,
-  editingIdx: -1,
-  lastTap: 0
+  editingId: null,
+  editingType: null, // 'label' or 'location'
+  oldLocationValue: null,
+  lastTap: 0,
+  openLocs: {} 
 };
 
 // Initialize
 window.onload = () => {
-  // Sync with Firebase
   scansRef.on('value', (snapshot) => {
     const data = snapshot.val();
     S.scans = data ? Object.values(data) : [];
-    // Sort by timestamp
     S.scans.sort((a, b) => b.timestamp - a.timestamp);
     renderAll();
   });
   
   document.getElementById('barcode-inp').focus();
   
-  // Tab switching
   document.querySelectorAll('.tab').forEach(t => {
     t.onclick = () => {
       document.querySelectorAll('.tab, .pane').forEach(el => el.classList.remove('active'));
@@ -255,7 +276,6 @@ window.onload = () => {
     };
   });
 
-  // Input handling
   document.getElementById('barcode-inp').onkeydown = (e) => {
     if (e.key === 'Enter') processInput(e.target.value);
   };
@@ -264,21 +284,21 @@ window.onload = () => {
 function processInput(val) {
   val = val.trim();
   if (!val) return;
-  
   document.getElementById('barcode-inp').value = '';
 
-  // If starts with R or r, it's a location
   if (val.toLowerCase().startsWith('r')) {
-    S.currentLoc = val.toUpperCase();
-    showToast(`Location set: ${S.currentLoc}`, 'ok');
+    const newLoc = val.toUpperCase();
+    S.openLocs = {}; 
+    S.openLocs[newLoc] = true;
+    S.currentLoc = newLoc;
+    showToast(`Location: ${S.currentLoc}`, 'ok');
     renderAll();
   } else {
-    // It's a label ID
     if (!S.currentLoc) {
       showToast('SET LOCATION FIRST!', 'err');
       return;
     }
-    
+    S.openLocs[S.currentLoc] = true;
     saveScan(val, S.currentLoc);
   }
 }
@@ -293,24 +313,17 @@ function saveScan(labelId, loc) {
     timeStr: new Date().toLocaleString()
   };
 
-  // Push to Firebase
   scansRef.child(newScan.id).set(newScan);
   
-  if (isDupe) {
-    showToast(`DUPLICATE: ${labelId}`, 'warn');
-  } else {
-    showToast(`Scanned: ${labelId}`, 'ok');
-  }
+  if (isDupe) showToast(`DUPLICATE: ${labelId}`, 'warn');
+  else showToast(`Scanned: ${labelId}`, 'ok');
 }
 
 function undoLast() {
   if (S.scans.length === 0) return;
-  const last = S.scans[0]; // Since we sorted descending
+  const last = S.scans[0];
   if (confirm(`Undo scan: ${last.labelId}?`)) {
-    // Find the key in Firebase and remove it
-    scansRef.orderByChild('id').equalTo(last.id).once('value', snapshot => {
-      snapshot.forEach(child => child.ref.remove());
-    });
+    scansRef.child(last.id).remove();
     showToast('Undo successful', 'ok');
   }
 }
@@ -328,7 +341,6 @@ function renderAll() {
   renderLocationList();
   renderHistory();
   
-  // Update UI state
   const inp = document.getElementById('barcode-inp');
   const locVal = document.getElementById('current-loc');
   const locCount = document.getElementById('current-loc-count');
@@ -367,8 +379,15 @@ function renderLocationList() {
     groups[s.location].push(s);
   });
   
-  const sortedLocs = Object.keys(groups).sort();
-  document.getElementById('loc-summary').textContent = `${sortedLocs.length} Locations`;
+  const sortedLocs = Object.keys(groups).sort((a, b) => {
+    if (a === S.currentLoc) return -1;
+    if (b === S.currentLoc) return 1;
+    const timeA = Math.max(...groups[a].map(s => s.timestamp));
+    const timeB = Math.max(...groups[b].map(s => s.timestamp));
+    return timeB - timeA;
+  });
+
+  document.getElementById('loc-summary').textContent = `${sortedLocs.length} Locs`;
   
   if (sortedLocs.length === 0) {
     container.innerHTML = '<div style="text-align:center; padding:40px; color:#999">No scans yet</div>';
@@ -380,41 +399,59 @@ function renderLocationList() {
 
   container.innerHTML = sortedLocs.map(loc => {
     const items = groups[loc];
+    const isOpen = S.openLocs[loc];
     return `
-      <div class="loc-item">
-        <div class="loc-item-header" onclick="toggleLoc(this)">
+      <div class="loc-item ${isOpen ? 'open' : ''}">
+        <div class="loc-item-header" onclick="handleLocHeaderClick(event, '${loc}')">
           <span class="loc-item-name">${loc}</span>
           <span class="loc-item-qty">${items.length} items</span>
         </div>
         <div class="loc-details">
-          ${items.map(s => `
-            <span class="label-pill ${labelCounts[s.labelId] > 1 ? 'duplicate' : ''}" 
-                  onclick="handleLabelTap(event, '${s.id}', '${s.labelId}')">
-              ${s.labelId}
-            </span>
-          `).join('')}
+          <div class="label-row">
+            ${items.map(s => `
+              <div class="label-pill ${labelCounts[s.labelId] > 1 ? 'duplicate' : ''}" 
+                    onclick="handleLabelTap(event, '${s.id}', '${s.labelId}')">
+                ${s.labelId}
+                <span class="time-tag">${s.timeStr.split(',')[1] || ''}</span>
+              </div>
+            `).join('')}
+          </div>
         </div>
       </div>
     `;
   }).join('');
 }
 
-function toggleLoc(el) {
-  const details = el.nextElementSibling;
-  details.classList.toggle('open');
+function handleLocHeaderClick(e, loc) {
+  const now = Date.now();
+  if (now - S.lastTap < 300) {
+    openEdit('location', loc, loc);
+  } else {
+    toggleLoc(loc);
+  }
+  S.lastTap = now;
+}
+
+function toggleLoc(loc) {
+  if (S.openLocs[loc]) delete S.openLocs[loc];
+  else S.openLocs[loc] = true;
+  renderLocationList();
 }
 
 function handleLabelTap(e, id, currentVal) {
   const now = Date.now();
   if (now - S.lastTap < 300) {
-    // Double tap detected
-    openEdit(id, currentVal);
+    openEdit('label', id, currentVal);
   }
   S.lastTap = now;
 }
 
-function openEdit(id, val) {
+function openEdit(type, id, val) {
+  S.editingType = type;
   S.editingId = id;
+  if (type === 'location') S.oldLocationValue = val;
+  
+  document.getElementById('modal-title').textContent = type === 'label' ? 'Edit Label ID' : 'Edit Location Name';
   document.getElementById('edit-input').value = val;
   document.getElementById('edit-modal').style.display = 'flex';
   setTimeout(() => document.getElementById('edit-input').focus(), 100);
@@ -422,11 +459,30 @@ function openEdit(id, val) {
 
 function saveEdit() {
   const newVal = document.getElementById('edit-input').value.trim();
-  if (newVal) {
+  if (!newVal) return;
+
+  if (S.editingType === 'label') {
     scansRef.child(S.editingId).update({ labelId: newVal });
-    showToast('Updated', 'ok');
-    closeModal();
+    showToast('Label updated', 'ok');
+  } else if (S.editingType === 'location') {
+    // Update all scans with this location
+    const updates = {};
+    S.scans.forEach(s => {
+      if (s.location === S.oldLocationValue) {
+        updates[`${s.id}/location`] = newVal.toUpperCase();
+      }
+    });
+    db.ref('scans').update(updates);
+    
+    // Update state
+    if (S.currentLoc === S.oldLocationValue) S.currentLoc = newVal.toUpperCase();
+    if (S.openLocs[S.oldLocationValue]) {
+        delete S.openLocs[S.oldLocationValue];
+        S.openLocs[newVal.toUpperCase()] = true;
+    }
+    showToast('Location updated', 'ok');
   }
+  closeModal();
 }
 
 function closeModal() {
@@ -449,7 +505,7 @@ function renderHistory() {
     <tr class="${labelCounts[s.labelId] > 1 ? 'tr-duplicate' : ''}">
       <td><b>${s.labelId}</b></td>
       <td>${s.location}</td>
-      <td style="font-size:10px; color:#666">${s.timeStr.split(',')[1] || s.timeStr}</td>
+      <td style="font-size:10px; color:#666">${s.timeStr}</td>
     </tr>
   `).join('');
 }
@@ -466,17 +522,23 @@ function confirmClear() {
 function exportXLSX() {
   if (S.scans.length === 0) { showToast('No data to export', 'warn'); return; }
   
-  const data = S.scans.map(s => ({
-    'Label ID': s.labelId,
-    'Location': s.location,
-    'Timestamp': s.timeStr
-  }));
+  // Prepare data with Date and Time
+  const data = S.scans.map(s => {
+    const dt = new Date(s.timestamp);
+    return {
+      'Label ID': s.labelId,
+      'Location': s.location,
+      'Date': dt.toLocaleDateString(),
+      'Time': dt.toLocaleTimeString(),
+      'Full Timestamp': s.timeStr
+    };
+  });
   
   const ws = XLSX.utils.json_to_sheet(data);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Scans");
   XLSX.writeFile(wb, `INP_SCAN_EXPORT_${new Date().getTime()}.xlsx`);
-  showToast('Exported to Excel', 'ok');
+  showToast('Exported with Date/Time', 'ok');
 }
 
 // Camera Logic

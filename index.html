@@ -112,10 +112,29 @@ body{font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, 
 .modal-title { font-weight: 700; margin-bottom: 15px; font-size: 18px; color: var(--dark-blue); }
 .modal-input { width: 100%; padding: 12px; border: 2px solid var(--primary); border-radius: 8px; font-size: 18px; margin-bottom: 15px; outline: none; }
 
+/* HISTORY PANE STYLES */
+.history-controls { padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.history-search-row { display: flex; gap: 8px; align-items: center; }
+.search-input { flex: 1; padding: 10px 14px; border: 2px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; }
+.search-input:focus { border-color: var(--primary); }
+.date-range-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.date-range-row label { font-size: 12px; font-weight: 700; color: var(--dark-blue); }
+.date-input { padding: 8px 10px; border: 2px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; color: #333; background: #fff; }
+.date-input:focus { border-color: var(--primary); }
+.date-range-actions { display: flex; gap: 6px; margin-left: auto; }
+.table-scroll { flex: 1; overflow-y: auto; background: #fff; }
+table { width: 100%; border-collapse: collapse; }
+table th { background: var(--dark-blue); color: #fff; padding: 10px 12px; text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; position: sticky; top: 0; z-index: 1; }
+table td { padding: 10px 12px; border-bottom: 1px solid var(--gray); font-size: 13px; }
+table tr:hover td { background: var(--light-blue); }
+
 @media(max-width: 768px) {
     .scan-container { flex-direction: column; }
     .left-panel { width: 100%; height: 100%; }
     .right-panel { display: none; }
+    .date-range-row { flex-direction: column; align-items: stretch; }
+    .date-range-actions { margin-left: 0; }
+    .history-search-row { flex-direction: column; }
 }
 </style>
 </head>
@@ -170,7 +189,7 @@ body{font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, 
           
           <div style="display: flex; gap: 8px;">
              <button class="btn btn-success" style="flex:1" onclick="exportXLSX()">📤 Export</button>
-             <button class="btn btn-info" style="flex:1" onclick="shareData()">📧 Share</button>
+             <button class="btn btn-info" style="flex:1" onclick="shareAsExcel()">📧 Share (Excel)</button>
              <button class="btn btn-danger" style="flex:1" onclick="confirmClear()">🗑 Clear</button>
           </div>
         </div>
@@ -203,8 +222,21 @@ body{font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, 
   <!-- HISTORY PANE (MASTER HISTORY) -->
   <div class="pane" id="pane-history">
     <div class="history-controls">
-      <input type="text" class="search-input" id="hist-search" placeholder="Search Master Backup...">
-      <button class="btn btn-success" style="padding: 5px 15px;" onclick="exportMasterXLSX()">Export Master</button>
+      <div class="history-search-row">
+        <input type="text" class="search-input" id="hist-search" placeholder="Search Master Backup...">
+        <button class="btn btn-success" style="padding: 8px 15px; font-size: 12px; white-space: nowrap;" onclick="exportFilteredMasterXLSX()">📤 Export Filtered</button>
+      </div>
+      <div class="date-range-row">
+        <label for="date-from">From:</label>
+        <input type="date" id="date-from" class="date-input">
+        <label for="date-to">To:</label>
+        <input type="date" id="date-to" class="date-input">
+        <div class="date-range-actions">
+          <button class="btn btn-primary" style="padding: 8px 15px; font-size: 12px; white-space: nowrap;" onclick="applyDateFilter()">Apply</button>
+          <button class="btn btn-secondary" style="padding: 8px 15px; font-size: 12px; white-space: nowrap;" onclick="clearDateFilter()">Clear</button>
+        </div>
+      </div>
+      <div id="date-filter-info" style="font-size: 11px; color: var(--primary); display: none;"></div>
     </div>
     <div class="table-scroll">
       <table>
@@ -272,7 +304,10 @@ const S = {
   lastTap: 0,
   openLocs: {},
   searchActive: false,
-  lastClearedBatch: null
+  lastClearedBatch: null,
+  dateFrom: null,
+  dateTo: null,
+  filteredMaster: []
 };
 
 // Authentication - one button that signs in existing users, or auto-registers new emails.
@@ -347,8 +382,6 @@ auth.onAuthStateChanged(user => {
 });
 
 function initApp() {
-  // Warn immediately if Firebase can't actually reach the database (common when
-  // opened from a local file:// path instead of a real hosted https:// URL).
   db.ref('.info/connected').on('value', (snap) => {
     if (snap.val() === false) {
       showToast('⚠️ NOT CONNECTED TO SERVER - scans will not save!', 'err');
@@ -364,7 +397,7 @@ function initApp() {
   });
 
   // Sync Master History
-  masterRef.limitToLast(1000).on('value', (snapshot) => {
+  masterRef.limitToLast(5000).on('value', (snapshot) => {
     const data = snapshot.val();
     S.master = data ? Object.values(data) : [];
     S.master.sort((a, b) => b.timestamp - a.timestamp);
@@ -408,7 +441,6 @@ function processInput(val) {
 }
 
 function saveScan(labelId, loc) {
-  // A new scan means we're past the "just cleared" moment - undo should go back to per-scan behavior.
   S.lastClearedBatch = null;
 
   const isDupe = S.scans.some(s => s.labelId === labelId);
@@ -422,13 +454,11 @@ function saveScan(labelId, loc) {
     user: auth.currentUser ? auth.currentUser.email : 'unknown'
   };
 
-  // 1. Save to Active Session
   scansRef.child(scanId).set(newScan).catch(err => {
     showToast('SAVE FAILED: ' + err.message, 'err');
     console.error('Failed to save active scan:', err);
   });
 
-  // 2. Save to Permanent Master Backup (Never deleted by Clear button)
   masterRef.child(scanId).set(newScan).catch(err => {
     showToast('BACKUP FAILED: ' + err.message, 'err');
     console.error('Failed to save master backup:', err);
@@ -439,7 +469,6 @@ function saveScan(labelId, loc) {
 }
 
 function undoLast() {
-  // If the active session was just cleared, Undo restores everything that was wiped.
   if (S.lastClearedBatch && S.lastClearedBatch.length > 0) {
     if (confirm(`Restore ${S.lastClearedBatch.length} cleared scan(s)?`)) {
       const updates = {};
@@ -456,7 +485,6 @@ function undoLast() {
   const last = S.scans[0];
   if (confirm(`Undo scan: ${last.labelId}?`)) {
     scansRef.child(last.id).remove();
-    // We don't remove from master history to keep it permanent
     showToast('Undo successful (Active session only)', 'ok');
   }
 }
@@ -627,14 +655,63 @@ function closeModal() {
   document.getElementById('edit-modal').style.display = 'none';
 }
 
+// === MASTER HISTORY WITH DATE RANGE FILTER ===
+
+function getMasterDateRange() {
+  const fromVal = document.getElementById('date-from').value;
+  const toVal = document.getElementById('date-to').value;
+  let fromMs = fromVal ? new Date(fromVal + 'T00:00:00').getTime() : null;
+  let toMs = toVal ? new Date(toVal + 'T23:59:59').getTime() : null;
+  return { fromMs, toMs };
+}
+
+function applyDateFilter() {
+  const { fromMs, toMs } = getMasterDateRange();
+  S.dateFrom = fromMs;
+  S.dateTo = toMs;
+
+  const infoEl = document.getElementById('date-filter-info');
+  if (fromMs || toMs) {
+    const fromStr = fromMs ? new Date(fromMs).toLocaleDateString() : 'Start';
+    const toStr = toMs ? new Date(toMs).toLocaleDateString() : 'End';
+    infoEl.textContent = `📅 Showing: ${fromStr} → ${toStr}`;
+    infoEl.style.display = 'block';
+  } else {
+    infoEl.style.display = 'none';
+  }
+
+  renderHistory();
+  showToast('Date filter applied', 'ok');
+}
+
+function clearDateFilter() {
+  document.getElementById('date-from').value = '';
+  document.getElementById('date-to').value = '';
+  S.dateFrom = null;
+  S.dateTo = null;
+  document.getElementById('date-filter-info').style.display = 'none';
+  renderHistory();
+  showToast('Date filter cleared', 'ok');
+}
+
+function getFilteredMaster() {
+  const q = document.getElementById('hist-search').value.toLowerCase();
+  const { fromMs, toMs } = getMasterDateRange();
+  
+  return S.master.filter(s => {
+    // Text search filter
+    if (q && !s.labelId.toLowerCase().includes(q) && !s.location.toLowerCase().includes(q)) return false;
+    // Date filter
+    if (fromMs && s.timestamp < fromMs) return false;
+    if (toMs && s.timestamp > toMs) return false;
+    return true;
+  });
+}
+
 function renderHistory() {
   const tbody = document.getElementById('history-table');
-  const q = document.getElementById('hist-search').value.toLowerCase();
-  
-  const filtered = S.master.filter(s => 
-    s.labelId.toLowerCase().includes(q) || 
-    s.location.toLowerCase().includes(q)
-  );
+  const filtered = getFilteredMaster();
+  S.filteredMaster = filtered;
   
   tbody.innerHTML = filtered.map(s => `
     <tr>
@@ -674,14 +751,65 @@ function exportMasterXLSX() {
   XLSX.writeFile(wb, `INP_MASTER_BACKUP_${new Date().getTime()}.xlsx`);
 }
 
-function shareData() {
-  if (S.scans.length === 0) { showToast('No data', 'warn'); return; }
-  let summary = `INP SCAN REPORT\nTotal: ${S.scans.length}\n\n`;
-  const groups = {};
-  S.scans.forEach(s => { if (!groups[s.location]) groups[s.location] = []; groups[s.location].push(s.labelId); });
-  for (const loc in groups) summary += `📍 ${loc} (${groups[loc].length})\n${groups[loc].join(', ')}\n\n`;
-  if (navigator.share) navigator.share({ title: 'INP Scan Report', text: summary });
-  else window.location.href = `mailto:?subject=INP Scan Report&body=${encodeURIComponent(summary)}`;
+function exportFilteredMasterXLSX() {
+  const filtered = getFilteredMaster();
+  if (filtered.length === 0) { showToast('No data matches your filters', 'warn'); return; }
+  const data = filtered.map(s => ({ 'Label ID': s.labelId, 'Location': s.location, 'Time': s.timeStr, 'User': s.user }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "MasterBackup");
+  XLSX.writeFile(wb, `INP_MASTER_FILTERED_${new Date().getTime()}.xlsx`);
+  showToast(`Exported ${filtered.length} records to Excel`, 'ok');
+}
+
+// === SHARE AS EXCEL FILE ===
+function shareAsExcel() {
+  if (S.scans.length === 0) { showToast('No data to share', 'warn'); return; }
+  
+  // Create Excel workbook
+  const data = S.scans.map(s => ({ 'Label ID': s.labelId, 'Location': s.location, 'Time': s.timeStr }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Scans");
+  
+  // Generate Excel file as ArrayBuffer
+  const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const fileName = `INP_SCAN_${new Date().getTime()}.xlsx`;
+
+  // Try Web Share API with file
+  if (navigator.canShare && navigator.share) {
+    const file = new File([blob], fileName, { type: blob.type });
+    if (navigator.canShare({ files: [file] })) {
+      navigator.share({
+        title: 'INP Scan Report',
+        text: `Scan Report - ${S.scans.length} records`,
+        files: [file]
+      }).then(() => {
+        showToast('File shared successfully', 'ok');
+      }).catch(() => {
+        // Fallback: download the file
+        downloadBlob(blob, fileName);
+        showToast('Downloaded Excel file (sharing cancelled)', 'warn');
+      });
+      return;
+    }
+  }
+
+  // Fallback: download the Excel file
+  downloadBlob(blob, fileName);
+  showToast('Excel file downloaded', 'ok');
+}
+
+function downloadBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 function showToast(msg, type) {
